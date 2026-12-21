@@ -29,10 +29,14 @@ namespace BorrowedBody.Possession
         [Min(0.1f)] [SerializeField] private float defaultHopArcHeight = 1.25f;
         [Min(0.15f)] [SerializeField] private float defaultHopTimeout = 0.6f;
 
+        private const float RecentReleaseWindow = 1.25f;
+
         private PossessionState _state = PossessionState.Spirit;
         private PossessableObject _activeObject;
         private PossessableObject _originObject;
         private PossessableObject _pendingTarget;
+        private PossessableObject _recentlyReleasedObject;
+        private float _recentlyReleasedUntilTime;
 
         private Vector3 _arcStart;
         private Vector3 _arcEnd;
@@ -201,7 +205,7 @@ namespace BorrowedBody.Possession
             {
                 case PossessionState.Spirit:
                     if (targetSelector != null)
-                        targetSelector.RefreshSelection(GetActiveBodyCenter(), camOrigin, camFwd, null, resonanceHeld, requireAimCone: true);
+                        targetSelector.RefreshSelection(GetActiveBodyCenter(), camOrigin, camFwd, null, resonanceHeld, requireAimCone: true, recentlyReleased: GetActiveRecentlyReleased());
                     break;
 
                 case PossessionState.Possessed:
@@ -244,7 +248,7 @@ namespace BorrowedBody.Possession
             Vector3 camOrigin = Camera.main != null ? Camera.main.transform.position : GetActiveBodyCenter();
             Vector3 camFwd = cameraDirector != null ? cameraDirector.CameraForward : Vector3.forward;
             PossessableObject best = targetSelector != null
-                ? targetSelector.RefreshSelection(GetActiveBodyCenter(), camOrigin, camFwd, null, showResonanceOutlines: false, requireAimCone: true)
+                ? targetSelector.RefreshSelection(GetActiveBodyCenter(), camOrigin, camFwd, null, showResonanceOutlines: false, requireAimCone: true, recentlyReleased: GetActiveRecentlyReleased())
                 : null;
 
             return best != null && TryPossess(best);
@@ -367,6 +371,8 @@ namespace BorrowedBody.Possession
 
             PossessableObject releasing = _activeObject;
             _originObject = releasing;
+            _recentlyReleasedObject = releasing;
+            _recentlyReleasedUntilTime = Time.unscaledTime + RecentReleaseWindow;
             if (releasing.Controller != null)
             {
                 releasing.Controller.HandleActionHoldState(false, false);
@@ -416,6 +422,8 @@ namespace BorrowedBody.Possession
 
             _activeObject = null;
             _originObject = null;
+            _recentlyReleasedObject = null;
+            _recentlyReleasedUntilTime = 0f;
             targetSelector?.ClearHighlights();
             DeactivateTransitionProxy();
 
@@ -463,7 +471,11 @@ namespace BorrowedBody.Possession
                 PossessableObject formerOrigin = _originObject;
                 _originObject = null;
                 if (formerOrigin != null)
+                {
+                    _recentlyReleasedObject = formerOrigin;
+                    _recentlyReleasedUntilTime = Time.unscaledTime + RecentReleaseWindow;
                     ObjectReleased?.Invoke(formerOrigin);
+                }
 
                 CommitPossession(_pendingTarget);
             }
@@ -490,6 +502,11 @@ namespace BorrowedBody.Possession
             target.ReleaseReservation(this);
             _pendingTarget = null;
             _activeObject = target;
+            if (target != _recentlyReleasedObject)
+            {
+                _recentlyReleasedObject = null;
+                _recentlyReleasedUntilTime = 0f;
+            }
             DeactivateTransitionProxy();
 
             if (target.Controller != null)
@@ -654,6 +671,13 @@ namespace BorrowedBody.Possession
         {
             if (_state == PossessionState.Possessed && _activeObject != null && _activeObject.Controller != null)
                 _activeObject.Controller.HandleSelfRight();
+        }
+
+        private PossessableObject GetActiveRecentlyReleased()
+        {
+            return (_recentlyReleasedObject != null && Time.unscaledTime < _recentlyReleasedUntilTime)
+                ? _recentlyReleasedObject
+                : null;
         }
 
         private Vector3 GetActiveBodyCenter()

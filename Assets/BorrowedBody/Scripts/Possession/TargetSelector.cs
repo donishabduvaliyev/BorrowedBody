@@ -14,8 +14,8 @@ namespace BorrowedBody.Possession
         [Min(1f)] [SerializeField] private float resonanceRadius = 10f;
         [Range(0f, 1f)] [SerializeField] private float aimWeight = 0.65f;
         [Range(0f, 1f)] [SerializeField] private float distWeight = 0.35f;
-        [Range(10f, 90f)] [SerializeField] private float maxAimHalfAngleDeg = 40f;
-        [Range(0f, 0.5f)] [SerializeField] private float hysteresisBonus = 0.12f;
+        [Range(10f, 90f)] [SerializeField] private float maxAimHalfAngleDeg = 45f;
+        [Range(0f, 0.5f)] [SerializeField] private float hysteresisBonus = 0.05f;
 
         [Header("NonAlloc Buffer Safeguard")]
         [Min(1)] [SerializeField] private int primaryBufferCapacity = 32;
@@ -73,7 +73,8 @@ namespace BorrowedBody.Possession
             Vector3 cameraForward,
             PossessableObject excludedObject,
             bool showResonanceOutlines,
-            bool requireAimCone = true)
+            bool requireAimCone = true,
+            PossessableObject recentlyReleased = null)
         {
             if (_primaryBuffer == null || _fallbackBuffer == null)
                 AllocateBuffers();
@@ -106,21 +107,23 @@ namespace BorrowedBody.Possession
                 if (dist > effectiveRange)
                     continue;
 
-                if (!HasDualLineOfSight(bodyOrigin, cameraOrigin, targetCenter, candidate, excludedObject))
+                if (!HasDualLineOfSight(bodyOrigin, cameraOrigin, targetBounds, candidate, excludedObject))
                     continue;
 
                 _inRangeCandidates.Add(candidate);
 
-                float score = TargetScoringMath.ComputeUtilityScore(
+                float score = TargetScoringMath.ComputeBodyAwareUtilityScore(
+                    bodyOrigin,
                     cameraOrigin,
                     cameraForward,
                     targetCenter,
-                    effectiveRange + Vector3.Distance(cameraOrigin, bodyOrigin),
+                    effectiveRange,
                     maxAimHalfAngleDeg,
                     aimWeight,
                     distWeight,
                     candidate == previousBest,
                     hysteresisBonus,
+                    candidate == recentlyReleased,
                     out bool insideCone);
 
                 if (requireAimCone && !insideCone)
@@ -166,12 +169,20 @@ namespace BorrowedBody.Possession
         private bool HasDualLineOfSight(
             Vector3 bodyOrigin,
             Vector3 cameraOrigin,
-            Vector3 targetCenter,
+            Bounds targetBounds,
             PossessableObject target,
             PossessableObject excludedOrigin)
         {
-            return HasSingleLineOfSight(bodyOrigin, targetCenter, target, excludedOrigin) &&
-                   HasSingleLineOfSight(cameraOrigin, targetCenter, target, excludedOrigin);
+            Vector3 targetCenter = targetBounds.center;
+            if (HasSingleLineOfSight(bodyOrigin, targetCenter, target, excludedOrigin) &&
+                HasSingleLineOfSight(cameraOrigin, targetCenter, target, excludedOrigin))
+            {
+                return true;
+            }
+
+            Vector3 targetTop = targetCenter + Vector3.up * (targetBounds.extents.y * 0.7f);
+            return HasSingleLineOfSight(bodyOrigin, targetTop, target, excludedOrigin) &&
+                   HasSingleLineOfSight(cameraOrigin, targetTop, target, excludedOrigin);
         }
 
         private bool HasSingleLineOfSight(

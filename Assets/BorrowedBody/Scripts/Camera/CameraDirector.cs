@@ -2,6 +2,7 @@ using BorrowedBody.Core;
 using BorrowedBody.Input;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BorrowedBody.CameraRig
 {
@@ -9,12 +10,14 @@ namespace BorrowedBody.CameraRig
     /// Single-rig Cinemachine 3 camera director.
     /// Smoothly blends orbit radius, target offset, FOV, and tracking anchor across Spirit and Possessed bodies.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class CameraDirector : MonoBehaviour
     {
         [SerializeField] private CinemachineCamera cinemachineCamera;
         [SerializeField] private CinemachineOrbitalFollow orbitalFollow;
         [SerializeField] private CinemachineRotationComposer rotationComposer;
         [SerializeField] private CinemachineDeoccluder deoccluder;
+        [SerializeField] private CameraWallGuardExtension wallGuard;
         [SerializeField] private InputRouter inputRouter;
         [SerializeField] private AccessibilitySettings accessibilitySettings;
         [SerializeField] private Transform anchorProxy;
@@ -23,12 +26,12 @@ namespace BorrowedBody.CameraRig
 
         private Transform _activeTarget;
         private CameraProfile _activeProfile;
-        private Vector3 _anchorVelocity;
+        private Vector3 _switchStartPos;
+        private float _switchBlendElapsed = 1f;
         private float _radiusVelocity;
         private float _fovVelocity;
-        private Vector3 _offsetVelocity;
         private float _yaw;
-        private float _pitch = 18f;
+        private float _pitch = 22f;
 
         public Transform ActiveTarget => _activeTarget;
         public CameraProfile ActiveProfile => _activeProfile;
@@ -54,6 +57,8 @@ namespace BorrowedBody.CameraRig
                     rotationComposer = cinemachineCamera.GetComponent<CinemachineRotationComposer>();
                 if (deoccluder == null)
                     deoccluder = cinemachineCamera.GetComponent<CinemachineDeoccluder>();
+                if (wallGuard == null)
+                    wallGuard = cinemachineCamera.GetComponent<CameraWallGuardExtension>() ?? cinemachineCamera.gameObject.AddComponent<CameraWallGuardExtension>();
             }
 
             if (anchorProxy == null)
@@ -72,8 +77,19 @@ namespace BorrowedBody.CameraRig
                 SetTarget(initialTarget, initialProfile, snapImmediately: true);
         }
 
+        private void OnDisable()
+        {
+            if (Application.isPlaying && !Application.isBatchMode && Cursor.lockState == CursorLockMode.Locked)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+        }
+
         private void LateUpdate()
         {
+            UpdateCursorLock();
+
             if (_activeTarget == null || anchorProxy == null)
                 return;
 
@@ -81,7 +97,17 @@ namespace BorrowedBody.CameraRig
             float smooth = _activeProfile != null ? Mathf.Max(0.02f, _activeProfile.blendTime) : 0.25f;
 
             Vector3 desiredAnchor = _activeTarget.position + GetTargetWorldOffset();
-            anchorProxy.position = Vector3.SmoothDamp(anchorProxy.position, desiredAnchor, ref _anchorVelocity, smooth * 0.35f, Mathf.Infinity, dt);
+            if (_switchBlendElapsed < smooth)
+            {
+                _switchBlendElapsed += dt;
+                float u = Mathf.Clamp01(_switchBlendElapsed / smooth);
+                float eased = u * u * (3f - 2f * u);
+                anchorProxy.position = Vector3.Lerp(_switchStartPos, desiredAnchor, eased);
+            }
+            else
+            {
+                anchorProxy.position = desiredAnchor;
+            }
 
             UpdateOrbitInput(dt);
             BlendCameraProfile(dt, smooth);
@@ -97,6 +123,9 @@ namespace BorrowedBody.CameraRig
             orbitalFollow = vcam != null ? vcam.GetComponent<CinemachineOrbitalFollow>() : null;
             rotationComposer = vcam != null ? vcam.GetComponent<CinemachineRotationComposer>() : null;
             deoccluder = vcam != null ? vcam.GetComponent<CinemachineDeoccluder>() : null;
+            wallGuard = vcam != null
+                ? (vcam.GetComponent<CameraWallGuardExtension>() ?? vcam.gameObject.AddComponent<CameraWallGuardExtension>())
+                : null;
             inputRouter = router;
             accessibilitySettings = settings;
             anchorProxy = proxy;
@@ -115,12 +144,16 @@ namespace BorrowedBody.CameraRig
                 ct.TrackingTarget = anchorProxy;
                 ct.CustomLookAtTarget = false;
                 cinemachineCamera.Target = ct;
+
+                _switchStartPos = anchorProxy.position;
+                _switchBlendElapsed = snapImmediately ? 1f : 0f;
             }
+
+            SyncVerticalAxisRange();
 
             if (snapImmediately && target != null && anchorProxy != null)
             {
                 anchorProxy.position = target.position + GetTargetWorldOffset();
-                _anchorVelocity = Vector3.zero;
                 ApplyProfileImmediate();
             }
         }
@@ -136,22 +169,65 @@ namespace BorrowedBody.CameraRig
 
         private void ConfigureDeoccluderDefaults()
         {
-            if (deoccluder == null)
+            if (deoccluder != null)
+            {
+                deoccluder.CollideAgainst = PhysicsLayers.CameraObstacleMask;
+                deoccluder.TransparentLayers = 1 << PhysicsLayers.SpiritTransparent;
+                deoccluder.MinimumDistanceFromTarget = 0.05f;
+
+                var avoid = deoccluder.AvoidObstacles;
+                avoid.Enabled = true;
+                avoid.CameraRadius = 0.30f;
+                avoid.MinimumOcclusionTime = 0f;
+                avoid.DampingWhenOccluded = 0f;
+                avoid.Damping = 0.25f;
+                avoid.SmoothingTime = 0f;
+                avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+
+                var useFollow = avoid.UseFollowTarget;
+                useFollow.Enabled = true;
+                useFollow.YOffset = 0f;
+                avoid.UseFollowTarget = useFollow;
+
+                deoccluder.AvoidObstacles = avoid;
+            }
+
+            if (wallGuard != null)
+                wallGuard.Configure(PhysicsLayers.CameraObstacleMask, 0.30f, 0.14f);
+        }
+
+        private void UpdateCursorLock()
+        {
+            if (!Application.isPlaying || Application.isBatchMode || inputRouter == null)
                 return;
 
-            deoccluder.CollideAgainst = PhysicsLayers.CameraObstacleMask;
-            deoccluder.TransparentLayers = 1 << PhysicsLayers.SpiritTransparent;
-            deoccluder.MinimumDistanceFromTarget = 0.35f;
+            bool escapePressed = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            if (escapePressed || inputRouter.CurrentMode == InputMode.UI)
+            {
+                if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
+                {
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
+            }
+            else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
 
-            var avoid = deoccluder.AvoidObstacles;
-            avoid.Enabled = true;
-            avoid.CameraRadius = 0.28f;
-            avoid.MinimumOcclusionTime = 0f;
-            avoid.DampingWhenOccluded = 0.08f;
-            avoid.Damping = 0.35f;
-            avoid.SmoothingTime = 0.05f;
-            avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
-            deoccluder.AvoidObstacles = avoid;
+        private void SyncVerticalAxisRange()
+        {
+            if (_activeProfile == null || orbitalFollow == null)
+                return;
+
+            var v = orbitalFollow.VerticalAxis;
+            v.Range = new Vector2(_activeProfile.minPitch, _activeProfile.maxPitch);
+            v.Wrap = false;
+            _pitch = Mathf.Clamp(_pitch, _activeProfile.minPitch, _activeProfile.maxPitch);
+            v.Value = _pitch;
+            orbitalFollow.VerticalAxis = v;
         }
 
         private void UpdateOrbitInput(float dt)
@@ -205,8 +281,7 @@ namespace BorrowedBody.CameraRig
             tracker.PositionDamping = _activeProfile.positionDamping;
             orbitalFollow.TrackerSettings = tracker;
 
-            Vector3 desiredOffset = _activeProfile.shoulderOffset;
-            orbitalFollow.TargetOffset = Vector3.SmoothDamp(orbitalFollow.TargetOffset, desiredOffset, ref _offsetVelocity, smoothTime, Mathf.Infinity, dt);
+            orbitalFollow.TargetOffset = Vector3.zero;
 
             var lens = cinemachineCamera.Lens;
             lens.FieldOfView = Mathf.SmoothDamp(lens.FieldOfView, _activeProfile.targetFov, ref _fovVelocity, smoothTime, Mathf.Infinity, dt);
@@ -220,7 +295,7 @@ namespace BorrowedBody.CameraRig
 
             orbitalFollow.OrbitStyle = CinemachineOrbitalFollow.OrbitStyles.Sphere;
             orbitalFollow.Radius = _activeProfile.orbitRadius;
-            orbitalFollow.TargetOffset = _activeProfile.shoulderOffset;
+            orbitalFollow.TargetOffset = Vector3.zero;
 
             var tracker = orbitalFollow.TrackerSettings;
             tracker.BindingMode = Unity.Cinemachine.TargetTracking.BindingMode.WorldSpace;

@@ -274,6 +274,146 @@ namespace BorrowedBody.Tests.PlayMode
             Assert.AreEqual(SurfaceType.Metal, _soundBus.LastNoiseEvent.Surface);
         }
 
+        [UnityTest]
+        public IEnumerator CameraWallGuard_PreventsWallClipping_WhenPossessedChairIsFlushAgainstWall()
+        {
+            // Solid wall centered at z = -1.0 with thickness 0.6 -> room face is at z = -0.7.
+            CreateBox("SouthWall", new Vector3(0f, 2.0f, -1.0f), new Vector3(12f, 4f, 0.6f), PhysicsLayers.Walkable);
+
+            var chairProfile = ScriptableObject.CreateInstance<CameraProfile>();
+            chairProfile.orbitRadius = 4.2f;
+            chairProfile.verticalOffset = 0.40f;
+            chairProfile.minPitch = -8f;
+            chairProfile.maxPitch = 65f;
+            chairProfile.blendTime = 0.05f;
+
+            var chairGo = CreateBox("Chair_Flush", new Vector3(0f, 0.4f, -0.25f), new Vector3(0.7f, 0.8f, 0.7f), PhysicsLayers.Possessable);
+            var chairRb = chairGo.AddComponent<Rigidbody>();
+            chairRb.isKinematic = true;
+            var anchor = new GameObject("Anchor").transform;
+            anchor.SetParent(chairGo.transform, false);
+            anchor.localPosition = new Vector3(0f, 0.65f, 0f);
+
+            var camGo = new GameObject("TestMainCamera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(_root.transform, false);
+            camGo.AddComponent<Camera>();
+            camGo.AddComponent<CinemachineBrain>();
+
+            var proxy = new GameObject("Proxy").transform;
+            proxy.SetParent(_root.transform, false);
+
+            var vcamGo = new GameObject("TestVCam");
+            vcamGo.transform.SetParent(_root.transform, false);
+            var vcam = vcamGo.AddComponent<CinemachineCamera>();
+            vcamGo.AddComponent<CinemachineOrbitalFollow>();
+            vcamGo.AddComponent<CinemachineRotationComposer>();
+            vcamGo.AddComponent<CinemachineDeoccluder>();
+            vcamGo.AddComponent<CameraWallGuardExtension>();
+
+            var director = vcamGo.AddComponent<CameraDirector>();
+            director.ConfigureReferences(vcam, null, null, proxy);
+            director.SetTarget(anchor, chairProfile, snapImmediately: true);
+            director.SetOrbitAngles(0f, 10f); // Orbit behind chair straight toward -Z wall.
+
+            yield return null;
+            yield return WaitFixedSteps(10);
+            yield return null;
+
+            Object.Destroy(chairProfile);
+            Assert.Greater(camGo.transform.position.z, -0.68f,
+                $"Camera must remain strictly in front of wall face z=-0.70 (actual z={camGo.transform.position.z:F3}).");
+        }
+
+        [UnityTest]
+        public IEnumerator Spirit_DoesNotGetStuckOrPushMisplacedDynamicPropCrates()
+        {
+            var camPivot = new GameObject("CamPivot").transform;
+            camPivot.SetParent(_root.transform, false);
+            camPivot.rotation = Quaternion.identity;
+
+            var spiritGo = new GameObject("Spirit");
+            spiritGo.layer = PhysicsLayers.Spirit;
+            spiritGo.transform.SetParent(_root.transform, false);
+            spiritGo.transform.position = new Vector3(0f, _spiritConfig.targetHoverHeight, -1.5f);
+            var sCap = spiritGo.AddComponent<CapsuleCollider>();
+            sCap.radius = 0.35f;
+            sCap.height = 1.0f;
+            var sRb = spiritGo.AddComponent<Rigidbody>();
+            sRb.useGravity = false;
+            sRb.constraints = RigidbodyConstraints.FreezeRotation;
+            spiritGo.AddComponent<SpiritBreadcrumbTracker>();
+            var spirit = spiritGo.AddComponent<SpiritController>();
+            spirit.Initialize(_spiritConfig, null, camPivot);
+
+            // Place a cluster of DynamicProp crates directly blocking the Spirit's forward path.
+            var crateCenter = CreateBox("Crate_Center", new Vector3(0f, 0.42f, 0.5f), Vector3.one * 0.8f, PhysicsLayers.DynamicProp);
+            var crateLeft = CreateBox("Crate_Left", new Vector3(-0.7f, 0.42f, 1.3f), Vector3.one * 0.8f, PhysicsLayers.DynamicProp);
+            var crateRight = CreateBox("Crate_Right", new Vector3(0.7f, 0.42f, 1.3f), Vector3.one * 0.8f, PhysicsLayers.DynamicProp);
+            crateCenter.AddComponent<Rigidbody>().mass = 3.5f;
+            crateLeft.AddComponent<Rigidbody>().mass = 3.5f;
+            crateRight.AddComponent<Rigidbody>().mass = 3.5f;
+
+            Vector3 cStart = crateCenter.transform.position;
+            Vector3 lStart = crateLeft.transform.position;
+            Vector3 rStart = crateRight.transform.position;
+
+            spirit.SetOverrideMoveInput(new Vector2(0f, 1f));
+            yield return WaitFixedSteps(90);
+            spirit.SetOverrideMoveInput(Vector2.zero);
+
+            Assert.Greater(spirit.transform.position.z, 3.0f, "Spirit must glide freely past DynamicProp crates without getting stuck.");
+            Assert.Less(spirit.transform.position.y, 1.55f, "Spirit hover rays must ignore DynamicProp crates and not spike upward.");
+            Assert.Less(Vector3.Distance(crateCenter.transform.position, cStart), 0.05f, "Spirit must not push crates.");
+            Assert.Less(Vector3.Distance(crateLeft.transform.position, lStart), 0.05f, "Spirit must not push crates.");
+            Assert.Less(Vector3.Distance(crateRight.transform.position, rStart), 0.05f, "Spirit must not push crates.");
+        }
+
+        [UnityTest]
+        public IEnumerator TargetSelector_AfterRelease_SelectsNearbyNewObject_NotPreviousBehindSpirit()
+        {
+            var camGo = new GameObject("MainCamera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(_root.transform, false);
+            camGo.transform.position = new Vector3(0f, 1.6f, -3.5f);
+            camGo.transform.rotation = Quaternion.identity;
+            camGo.AddComponent<Camera>();
+
+            var spiritPos = new Vector3(0f, 1.15f, 0f);
+
+            var chairA = CreateBox("Chair_A_Old", new Vector3(0f, 0.45f, -1.2f), new Vector3(0.7f, 0.8f, 0.7f), PhysicsLayers.Possessable);
+            var ctrlA = chairA.AddComponent<OfficeChairController>();
+            chairA.GetComponent<Rigidbody>().isKinematic = true;
+            var possA = chairA.AddComponent<PossessableObject>();
+            possA.Configure(_chairProfile, ctrlA, chairA.transform);
+
+            var chairB = CreateBox("Chair_B_New", new Vector3(0.4f, 0.45f, 1.8f), new Vector3(0.7f, 0.8f, 0.7f), PhysicsLayers.Possessable);
+            var ctrlB = chairB.AddComponent<OfficeChairController>();
+            chairB.GetComponent<Rigidbody>().isKinematic = true;
+            var possB = chairB.AddComponent<PossessableObject>();
+            possB.Configure(_chairProfile, ctrlB, chairB.transform);
+
+            // Loose DynamicProp crate positioned directly in front of Chair B's low center.
+            CreateBox("LooseCrate", new Vector3(0.25f, 0.35f, 1.0f), new Vector3(0.6f, 0.6f, 0.6f), PhysicsLayers.DynamicProp);
+
+            var selectorGo = new GameObject("Selector");
+            selectorGo.transform.SetParent(_root.transform, false);
+            var selector = selectorGo.AddComponent<TargetSelector>();
+
+            yield return WaitFixedSteps(3);
+
+            PossessableObject best = selector.RefreshSelection(
+                spiritPos,
+                camGo.transform.position,
+                Vector3.forward,
+                excludedObject: null,
+                showResonanceOutlines: false,
+                requireAimCone: true,
+                recentlyReleased: possA);
+
+            Assert.AreEqual(possB, best, "TargetSelector must choose nearby Chair B in front of Spirit, not recently released Chair A behind Spirit.");
+        }
+
         private static IEnumerator WaitFixedSteps(int steps)
         {
             for (int i = 0; i < steps; i++)

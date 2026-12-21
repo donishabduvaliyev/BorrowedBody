@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: OfficeChairCameraProfile
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
   profileName: OfficeChair
-  orbitRadius: 3
-  shoulderOffset: {x: 0, y: 0.2, z: 0}
-  verticalOffset: 0.65
-  targetFov: 62
-  minPitch: -18
+  orbitRadius: 4.2
+  shoulderOffset: {x: 0, y: 0, z: 0}
+  verticalOffset: 0.4
+  targetFov: 65
+  minPitch: -8
   maxPitch: 65
-  positionDamping: {x: 0.12, y: 0.18, z: 0.12}
+  positionDamping: {x: 0.08, y: 0.12, z: 0.08}
   blendTime: 0.25

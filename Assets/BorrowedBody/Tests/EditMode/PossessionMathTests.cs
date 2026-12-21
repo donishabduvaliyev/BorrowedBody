@@ -49,6 +49,26 @@ namespace BorrowedBody.Tests.EditMode
         }
 
         [Test]
+        public void BodyAwareUtilityScore_PrefersNearbyNewTarget_OverOldTargetBetweenCameraAndSpirit()
+        {
+            Vector3 cameraPos = new Vector3(0f, 1.5f, -3.5f);
+            Vector3 bodyPos = new Vector3(0f, 1.15f, 0f);
+            Vector3 oldObjectA = new Vector3(0f, 0.5f, -1.2f);
+            Vector3 newObjectB = new Vector3(0.4f, 0.5f, 1.6f);
+
+            float scoreA = TargetScoringMath.ComputeBodyAwareUtilityScore(
+                bodyPos, cameraPos, Vector3.forward, oldObjectA, 10f, 45f, 0.65f, 0.35f,
+                isCurrentTarget: true, hysteresisBonus: 0.05f, isRecentlyReleased: true, out bool aIn);
+            float scoreB = TargetScoringMath.ComputeBodyAwareUtilityScore(
+                bodyPos, cameraPos, Vector3.forward, newObjectB, 10f, 45f, 0.65f, 0.35f,
+                isCurrentTarget: false, hysteresisBonus: 0.05f, isRecentlyReleased: false, out bool bIn);
+
+            Assert.IsTrue(aIn);
+            Assert.IsTrue(bIn);
+            Assert.Greater(scoreB, scoreA, "Nearby new target in front of Spirit must beat recently released object between camera and Spirit.");
+        }
+
+        [Test]
         public void InputRouter_TransitioningMode_DisablesGameplayMapsAndKeepsLookMap()
         {
             var go = new GameObject("TestInputRouter_Trans");

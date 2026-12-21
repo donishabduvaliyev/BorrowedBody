@@ -3,6 +3,7 @@
   "rootNamespace": "BorrowedBody.CameraRig",
   "references": [
     "Unity.Cinemachine",
+    "Unity.InputSystem",
     "BorrowedBody.Core",
     "BorrowedBody.Input"
   ],

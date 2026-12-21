@@ -37,6 +37,9 @@ namespace BorrowedBody.Editor
         [MenuItem("BorrowedBody/Build Phase 4 Archive Puzzle Room")]
         public static void BuildAll()
         {
+            EnsureLayerExists(PhysicsLayers.DynamicProp, "DynamicProp");
+            PhysicsLayers.ApplyCollisionMatrixDefaults();
+
             var soundBus = CreateOrLoadAsset<SoundBus>(EventChannelsDir + "/GlobalSoundBus.asset");
             AttachNoiseEmitterToPrefab(PrefabsPossessDir + "/OfficeChair.prefab", soundBus, SurfaceType.Metal);
             AttachNoiseEmitterToPrefab(PrefabsPossessDir + "/DeskFan.prefab", soundBus, SurfaceType.Metal);
@@ -196,7 +199,7 @@ namespace BorrowedBody.Editor
             {
                 var crate = CreateTaggedBox($"ArchiveCrate_{i + 1}", env.transform,
                     new Vector3(-5.0f + ((i % 2) - 0.5f) * 0.9f, 0.42f, -3.5f - (i / 2) * 0.9f),
-                    new Vector3(0.75f, 0.75f, 0.75f), foamBoxMat, PhysicsLayers.Default, SurfaceType.Wood);
+                    new Vector3(0.75f, 0.75f, 0.75f), foamBoxMat, PhysicsLayers.DynamicProp, SurfaceType.Wood);
                 var crb = crate.AddComponent<Rigidbody>();
                 crb.mass = 3.5f;
                 crb.linearDamping = 0.5f;
@@ -216,7 +219,7 @@ namespace BorrowedBody.Editor
             CreateTaggedBox("KeyAlcove_SouthGrate", env.transform, new Vector3(9.5f, 1.88f, -1.8f), new Vector3(6.2f, 2.25f, 0.2f), barrierMat, PhysicsLayers.ThinBarrier, SurfaceType.Metal);
 
             // Golden Archive Key inside the alcove
-            var key = CreateTaggedBox("ArchiveKey", env.transform, new Vector3(8.5f, 0.30f, 1.0f), new Vector3(0.45f, 0.32f, 0.65f), goldKeyMat, PhysicsLayers.Default, SurfaceType.Metal);
+            var key = CreateTaggedBox("ArchiveKey", env.transform, new Vector3(8.5f, 0.30f, 1.0f), new Vector3(0.45f, 0.32f, 0.65f), goldKeyMat, PhysicsLayers.DynamicProp, SurfaceType.Metal);
             var keyRb = key.AddComponent<Rigidbody>();
             keyRb.mass = 1.0f;
             keyRb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -328,6 +331,8 @@ namespace BorrowedBody.Editor
             var orbital = vcamGo.AddComponent<CinemachineOrbitalFollow>();
             vcamGo.AddComponent<CinemachineRotationComposer>();
             var deoccluder = vcamGo.AddComponent<CinemachineDeoccluder>();
+            var wallGuard = vcamGo.AddComponent<CameraWallGuardExtension>();
+            wallGuard.Configure(PhysicsLayers.CameraObstacleMask, 0.30f, 0.14f);
 
             orbital.OrbitStyle = CinemachineOrbitalFollow.OrbitStyles.Sphere;
             orbital.Radius = spiritCamProfile.orbitRadius;
@@ -338,11 +343,19 @@ namespace BorrowedBody.Editor
 
             deoccluder.CollideAgainst = PhysicsLayers.CameraObstacleMask;
             deoccluder.TransparentLayers = 1 << PhysicsLayers.SpiritTransparent;
-            deoccluder.MinimumDistanceFromTarget = 0.35f;
+            deoccluder.MinimumDistanceFromTarget = 0.05f;
             var avoid = deoccluder.AvoidObstacles;
             avoid.Enabled = true;
-            avoid.CameraRadius = 0.28f;
+            avoid.CameraRadius = 0.30f;
+            avoid.MinimumOcclusionTime = 0f;
+            avoid.DampingWhenOccluded = 0f;
+            avoid.SmoothingTime = 0f;
+            avoid.Damping = 0.25f;
             avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+            var useFollow = avoid.UseFollowTarget;
+            useFollow.Enabled = true;
+            useFollow.YOffset = 0f;
+            avoid.UseFollowTarget = useFollow;
             deoccluder.AvoidObstacles = avoid;
 
             var directorGo = new GameObject("CameraDirector");
@@ -469,6 +482,26 @@ namespace BorrowedBody.Editor
             }
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static void EnsureLayerExists(int index, string layerName)
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (assets == null || assets.Length == 0)
+                return;
+
+            var tagManager = new SerializedObject(assets[0]);
+            var layersProp = tagManager.FindProperty("layers");
+            if (layersProp == null || index < 0 || index >= layersProp.arraySize)
+                return;
+
+            var elem = layersProp.GetArrayElementAtIndex(index);
+            if (elem.stringValue != layerName)
+            {
+                elem.stringValue = layerName;
+                tagManager.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+            }
         }
 
         private static GameObject CreateTaggedBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, SurfaceType surface)

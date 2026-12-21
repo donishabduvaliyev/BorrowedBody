@@ -162,6 +162,18 @@ namespace BorrowedBody.Player
             _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             _rb.constraints = RigidbodyConstraints.FreezeRotation;
             _rb.linearDamping = 0.5f;
+
+            if (_capsule != null && _capsule.sharedMaterial == null)
+            {
+                _capsule.sharedMaterial = new PhysicsMaterial("SpiritFrictionless")
+                {
+                    dynamicFriction = 0f,
+                    staticFriction = 0f,
+                    bounciness = 0f,
+                    frictionCombine = PhysicsMaterialCombine.Minimum,
+                    bounceCombine = PhysicsMaterialCombine.Minimum
+                };
+            }
         }
 
         private void SampleFivePointGround()

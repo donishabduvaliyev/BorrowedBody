@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: SpiritCameraProfile
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
   profileName: Spirit
-  orbitRadius: 4
+  orbitRadius: 4.6
   shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 0.45
-  targetFov: 60
-  minPitch: -25
+  verticalOffset: 0.35
+  targetFov: 65
+  minPitch: -10
   maxPitch: 65
-  positionDamping: {x: 0.15, y: 0.2, z: 0.15}
+  positionDamping: {x: 0.08, y: 0.12, z: 0.08}
   blendTime: 0.25

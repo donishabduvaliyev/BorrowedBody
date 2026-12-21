@@ -21,6 +21,7 @@ namespace BorrowedBody.Input
 
         private InputActionMap _spiritMap;
         private InputActionMap _possessedMap;
+        private InputActionMap _transitionLookMap;
         private InputActionMap _uiMap;
 
         private InputAction _spiritMove;
@@ -40,7 +41,10 @@ namespace BorrowedBody.Input
         private InputAction _possessedSelfRight;
         private InputAction _possessedReset;
 
+        private InputAction _transitionLook;
         private InputAction _uiCancel;
+
+        private bool? _overrideResonanceHeld;
 
         public InputMode CurrentMode { get; private set; } = InputMode.Locked;
         public Vector2 MoveInput { get; private set; }
@@ -51,7 +55,15 @@ namespace BorrowedBody.Input
 
         public bool IsSpiritMapEnabled => _spiritMap != null && _spiritMap.enabled;
         public bool IsPossessedMapEnabled => _possessedMap != null && _possessedMap.enabled;
+        public bool IsTransitionLookMapEnabled => _transitionLookMap != null && _transitionLookMap.enabled;
         public bool IsUiMapEnabled => _uiMap != null && _uiMap.enabled;
+
+        public void SetOverrideResonanceHeld(bool? held)
+        {
+            _overrideResonanceHeld = held;
+            if (held.HasValue)
+                IsResonanceHeld = held.Value;
+        }
 
         public event Action PossessPressed;
         public event Action DashPressed;
@@ -136,6 +148,9 @@ namespace BorrowedBody.Input
                 case InputMode.Possessed:
                     _possessedMap?.Enable();
                     break;
+                case InputMode.Transitioning:
+                    _transitionLookMap?.Enable();
+                    break;
                 case InputMode.UI:
                     _uiMap?.Enable();
                     break;
@@ -162,6 +177,7 @@ namespace BorrowedBody.Input
 
             _spiritMap = _runtimeAsset.FindActionMap("Spirit", true);
             _possessedMap = _runtimeAsset.FindActionMap("Possessed", true);
+            _transitionLookMap = _runtimeAsset.FindActionMap("TransitionLook", false);
             _uiMap = _runtimeAsset.FindActionMap("UI", true);
 
             _spiritMove = _spiritMap.FindAction("Move", true);
@@ -181,6 +197,7 @@ namespace BorrowedBody.Input
             _possessedSelfRight = _possessedMap.FindAction("SelfRight", true);
             _possessedReset = _possessedMap.FindAction("ResetRoom", true);
 
+            _transitionLook = _transitionLookMap != null ? _transitionLookMap.FindAction("Look", false) : null;
             _uiCancel = _uiMap.FindAction("Cancel", true);
 
             SubscribeCallbacks();
@@ -231,7 +248,7 @@ namespace BorrowedBody.Input
                     MoveInput = _spiritMove != null ? _spiritMove.ReadValue<Vector2>() : Vector2.zero;
                     LookInput = _spiritLook != null ? _spiritLook.ReadValue<Vector2>() : Vector2.zero;
                     IsLookFromPointer = _spiritLook?.activeControl?.device is Mouse;
-                    IsResonanceHeld = _spiritResonance != null && _spiritResonance.IsPressed();
+                    IsResonanceHeld = _overrideResonanceHeld ?? (_spiritResonance != null && _spiritResonance.IsPressed());
                     IsResetHeld = _spiritReset != null && _spiritReset.IsPressed();
                     break;
 
@@ -239,8 +256,16 @@ namespace BorrowedBody.Input
                     MoveInput = _possessedMove != null ? _possessedMove.ReadValue<Vector2>() : Vector2.zero;
                     LookInput = _possessedLook != null ? _possessedLook.ReadValue<Vector2>() : Vector2.zero;
                     IsLookFromPointer = _possessedLook?.activeControl?.device is Mouse;
-                    IsResonanceHeld = _possessedResonance != null && _possessedResonance.IsPressed();
+                    IsResonanceHeld = _overrideResonanceHeld ?? (_possessedResonance != null && _possessedResonance.IsPressed());
                     IsResetHeld = _possessedReset != null && _possessedReset.IsPressed();
+                    break;
+
+                case InputMode.Transitioning:
+                    MoveInput = Vector2.zero;
+                    LookInput = _transitionLook != null ? _transitionLook.ReadValue<Vector2>() : Vector2.zero;
+                    IsLookFromPointer = _transitionLook?.activeControl?.device is Mouse;
+                    IsResonanceHeld = false;
+                    IsResetHeld = false;
                     break;
 
                 default:
@@ -253,6 +278,7 @@ namespace BorrowedBody.Input
         {
             _spiritMap?.Disable();
             _possessedMap?.Disable();
+            _transitionLookMap?.Disable();
             _uiMap?.Disable();
         }
 
@@ -327,6 +353,11 @@ namespace BorrowedBody.Input
             pReset.AddBinding("<Gamepad>/select");
 
             asset.AddActionMap(possessed);
+
+            // TransitionLook map (keeps camera orbit alive during possession arcs while blocking all gameplay inputs)
+            InputActionMap transitionLook = new InputActionMap("TransitionLook");
+            AddLookBindings(transitionLook.AddAction("Look", InputActionType.Value, expectedControlLayout: "Vector2"));
+            asset.AddActionMap(transitionLook);
 
             // UI map
             InputActionMap ui = new InputActionMap("UI");

@@ -1,0 +1,17 @@
+{
+  "name": "BorrowedBody.Objects",
+  "rootNamespace": "BorrowedBody.Objects",
+  "references": [
+    "BorrowedBody.Core",
+    "BorrowedBody.Possession"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

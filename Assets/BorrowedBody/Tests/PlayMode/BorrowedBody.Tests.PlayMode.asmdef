@@ -9,7 +9,9 @@
     "BorrowedBody.Core",
     "BorrowedBody.Input",
     "BorrowedBody.Player",
-    "BorrowedBody.Camera"
+    "BorrowedBody.Camera",
+    "BorrowedBody.Possession",
+    "BorrowedBody.Objects"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

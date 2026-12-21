@@ -1,0 +1,21 @@
+{
+  "name": "BorrowedBody.UI",
+  "rootNamespace": "BorrowedBody.UI",
+  "references": [
+    "Unity.InputSystem",
+    "BorrowedBody.Core",
+    "BorrowedBody.Input",
+    "BorrowedBody.Player",
+    "BorrowedBody.Possession",
+    "BorrowedBody.Camera"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

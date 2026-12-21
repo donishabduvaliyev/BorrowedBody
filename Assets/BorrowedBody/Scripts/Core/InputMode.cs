@@ -4,6 +4,7 @@ namespace BorrowedBody.Core
     {
         Spirit,
         Possessed,
+        Transitioning,
         UI,
         Locked
     }

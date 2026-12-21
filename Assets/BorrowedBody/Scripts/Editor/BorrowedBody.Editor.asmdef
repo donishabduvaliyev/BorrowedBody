@@ -9,7 +9,11 @@
     "BorrowedBody.Core",
     "BorrowedBody.Input",
     "BorrowedBody.Player",
-    "BorrowedBody.Camera"
+    "BorrowedBody.Camera",
+    "BorrowedBody.Possession",
+    "BorrowedBody.Objects",
+    "BorrowedBody.Rendering",
+    "BorrowedBody.UI"
   ],
   "includePlatforms": [
     "Editor"

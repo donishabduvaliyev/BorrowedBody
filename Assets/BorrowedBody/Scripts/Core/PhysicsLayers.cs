@@ -3,8 +3,8 @@ using UnityEngine;
 namespace BorrowedBody.Core
 {
     /// <summary>
-    /// Authoritative physics layer indices for Borrowed Body.
-    /// Kept separate from URP Rendering Layer Masks used for outlines.
+    /// Authoritative physics layer indices and URP Rendering Layer Masks for Borrowed Body.
+    /// Rendering Layer Masks are strictly decoupled from Physics Layers.
     /// </summary>
     public static class PhysicsLayers
     {
@@ -17,9 +17,16 @@ namespace BorrowedBody.Core
         public const int SpiritTransparent = 11;
         public const int CameraBlocker = 12;
 
+        // URP Rendering Layer Masks (used exclusively for Resonance Vision outlines)
+        public const int ResonanceOutlineIndex = 8;
+        public const int TargetHighlightIndex = 9;
+        public const uint ResonanceOutlineMask = 1u << ResonanceOutlineIndex;
+        public const uint TargetHighlightMask = 1u << TargetHighlightIndex;
+
         public static int WalkableMask => (1 << Default) | (1 << Walkable);
         public static int ObstacleMask => (1 << Default) | (1 << Walkable) | (1 << ThinBarrier) | (1 << CameraBlocker);
         public static int CameraObstacleMask => (1 << Default) | (1 << Walkable) | (1 << ThinBarrier) | (1 << CameraBlocker);
+        public static int SpiritLineOfSightObstacleMask => (1 << Default) | (1 << Walkable) | (1 << ThinBarrier) | (1 << CameraBlocker);
         public static int HazardMask => 1 << Hazard;
 
         /// <summary>

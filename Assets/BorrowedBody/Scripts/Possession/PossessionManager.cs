@@ -51,6 +51,7 @@ namespace BorrowedBody.Possession
         public PossessableObject ActiveObject => _activeObject;
         public PossessableObject PendingTarget => _pendingTarget;
         public bool IsTransitioning => _state == PossessionState.Entering || _state == PossessionState.Hopping || _state == PossessionState.Exiting;
+        public bool TransitionsLocked { get; private set; }
         public SpiritController Spirit => spiritController;
         public TargetSelector Selector => targetSelector;
         public SafeExitSolver ExitSolver => safeExitSolver;
@@ -182,6 +183,11 @@ namespace BorrowedBody.Possession
             _overrideSecondaryHeld = held;
         }
 
+        public void SetTransitionsLocked(bool locked)
+        {
+            TransitionsLocked = locked;
+        }
+
         private void Update()
         {
             if (_isDestroying)
@@ -246,7 +252,7 @@ namespace BorrowedBody.Possession
 
         public bool TryPossess(PossessableObject target)
         {
-            if (_state != PossessionState.Spirit || target == null || !target.CanBePossessed)
+            if (TransitionsLocked || _state != PossessionState.Spirit || target == null || !target.CanBePossessed)
             {
                 RejectedTransitionRequests++;
                 return false;
@@ -304,7 +310,7 @@ namespace BorrowedBody.Possession
         /// </summary>
         public bool TrySpiritHop(PossessableObject destination)
         {
-            if (_state != PossessionState.Possessed || destination == null || destination == _activeObject || !destination.CanBePossessed)
+            if (TransitionsLocked || _state != PossessionState.Possessed || destination == null || destination == _activeObject || !destination.CanBePossessed)
             {
                 RejectedTransitionRequests++;
                 return false;
@@ -345,7 +351,7 @@ namespace BorrowedBody.Possession
 
         public bool TryReleaseToSpirit()
         {
-            if (_state != PossessionState.Possessed || _activeObject == null)
+            if (TransitionsLocked || _state != PossessionState.Possessed || _activeObject == null)
             {
                 RejectedTransitionRequests++;
                 return false;

@@ -13,7 +13,9 @@
     "BorrowedBody.Possession",
     "BorrowedBody.Objects",
     "BorrowedBody.Rendering",
-    "BorrowedBody.UI"
+    "BorrowedBody.UI",
+    "BorrowedBody.Atmosphere",
+    "BorrowedBody.Puzzles"
   ],
   "includePlatforms": [
     "Editor"

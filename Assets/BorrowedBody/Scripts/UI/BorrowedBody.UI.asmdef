@@ -7,7 +7,9 @@
     "BorrowedBody.Input",
     "BorrowedBody.Player",
     "BorrowedBody.Possession",
-    "BorrowedBody.Camera"
+    "BorrowedBody.Camera",
+    "BorrowedBody.Puzzles",
+    "BorrowedBody.Atmosphere"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

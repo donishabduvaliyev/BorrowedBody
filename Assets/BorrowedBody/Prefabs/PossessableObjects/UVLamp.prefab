@@ -349,6 +349,7 @@ GameObject:
   - component: {fileID: 4234639359701371821}
   - component: {fileID: 9108248217371487808}
   - component: {fileID: 1976609719578057458}
+  - component: {fileID: 1016559195075217773}
   m_Layer: 8
   m_Name: UVLamp
   m_TagString: Untagged
@@ -456,6 +457,24 @@ MonoBehaviour:
   controller: {fileID: 9108248217371487808}
   cameraAnchor: {fileID: 8747815880011034292}
   canBePossessed: 1
+--- !u!114 &1016559195075217773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5068405946137099473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 753bfd9162afb4e01933beffdb397dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BorrowedBody.Atmosphere::BorrowedBody.Atmosphere.PhysicsNoiseEmitter
+  soundBus: {fileID: 11400000, guid: e56e31c5146864964bd7fcdf1128bf5f, type: 2}
+  impulseThreshold: 1.6
+  maxImpulse: 22
+  cooldownSeconds: 0.08
+  fallbackSurface: 4
+  playSpatialAudio: 1
 --- !u!1 &6343517656803456806
 GameObject:
   m_ObjectHideFlags: 0

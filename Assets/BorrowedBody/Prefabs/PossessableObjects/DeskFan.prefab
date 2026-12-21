@@ -560,6 +560,7 @@ GameObject:
   - component: {fileID: 3171830691356413189}
   - component: {fileID: 3294680218247712913}
   - component: {fileID: 5871750201938155965}
+  - component: {fileID: 4426179506297659791}
   m_Layer: 8
   m_Name: DeskFan
   m_TagString: Untagged
@@ -666,6 +667,24 @@ MonoBehaviour:
   controller: {fileID: 3294680218247712913}
   cameraAnchor: {fileID: 947024430397872364}
   canBePossessed: 1
+--- !u!114 &4426179506297659791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5845233696626559003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 753bfd9162afb4e01933beffdb397dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BorrowedBody.Atmosphere::BorrowedBody.Atmosphere.PhysicsNoiseEmitter
+  soundBus: {fileID: 11400000, guid: e56e31c5146864964bd7fcdf1128bf5f, type: 2}
+  impulseThreshold: 1.6
+  maxImpulse: 22
+  cooldownSeconds: 0.08
+  fallbackSurface: 4
+  playSpatialAudio: 1
 --- !u!1 &7830701075819526606
 GameObject:
   m_ObjectHideFlags: 0

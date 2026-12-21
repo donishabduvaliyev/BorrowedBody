@@ -1,0 +1,21 @@
+{
+  "name": "BorrowedBody.Puzzles",
+  "rootNamespace": "BorrowedBody.Puzzles",
+  "references": [
+    "BorrowedBody.Core",
+    "BorrowedBody.Input",
+    "BorrowedBody.Player",
+    "BorrowedBody.Possession",
+    "BorrowedBody.Objects",
+    "BorrowedBody.Atmosphere"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

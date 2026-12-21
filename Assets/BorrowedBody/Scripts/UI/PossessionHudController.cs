@@ -1,6 +1,7 @@
 using BorrowedBody.Core;
 using BorrowedBody.Input;
 using BorrowedBody.Possession;
+using BorrowedBody.Puzzles;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,9 @@ namespace BorrowedBody.UI
     {
         [SerializeField] private PossessionManager possessionManager;
         [SerializeField] private InputRouter inputRouter;
+        [SerializeField] private PuzzleDoor puzzleDoor;
+        [SerializeField] private RoomResetController roomResetController;
+        [SerializeField] private RoomExitGoalTrigger exitGoalTrigger;
 
         private UIDocument _document;
         private VisualElement _root;
@@ -25,6 +29,12 @@ namespace BorrowedBody.UI
         private Label _controlsLabel;
         private VisualElement _toastContainer;
         private Label _toastLabel;
+        private VisualElement _objectiveCard;
+        private Label _objectiveText;
+        private VisualElement _resetBarBg;
+        private VisualElement _resetBarFill;
+        private VisualElement _victoryBanner;
+        private Label _victoryText;
         private float _toastUntilTime;
 
         private void Awake()
@@ -34,6 +44,12 @@ namespace BorrowedBody.UI
                 possessionManager = FindAnyObjectByType<PossessionManager>();
             if (inputRouter == null)
                 inputRouter = FindAnyObjectByType<InputRouter>();
+            if (puzzleDoor == null)
+                puzzleDoor = FindAnyObjectByType<PuzzleDoor>();
+            if (roomResetController == null)
+                roomResetController = FindAnyObjectByType<RoomResetController>();
+            if (exitGoalTrigger == null)
+                exitGoalTrigger = FindAnyObjectByType<RoomExitGoalTrigger>();
         }
 
         private void OnEnable()
@@ -63,6 +79,7 @@ namespace BorrowedBody.UI
 
             UpdateDiegeticPrompt();
             UpdateControlsBar();
+            UpdateObjectiveAndResetUI();
             UpdateToast();
         }
 
@@ -190,6 +207,136 @@ namespace BorrowedBody.UI
             bottomBar.Add(_bodyBadgeLabel);
             bottomBar.Add(_controlsLabel);
             _hudContainer.Add(bottomBar);
+
+            // Top-right Objective Card (shown only in puzzle rooms)
+            _objectiveCard = new VisualElement();
+            _objectiveCard.pickingMode = PickingMode.Ignore;
+            _objectiveCard.style.position = Position.Absolute;
+            _objectiveCard.style.top = 14;
+            _objectiveCard.style.right = 14;
+            _objectiveCard.style.backgroundColor = new Color(0.06f, 0.09f, 0.12f, 0.80f);
+            _objectiveCard.style.borderTopLeftRadius = 6;
+            _objectiveCard.style.borderTopRightRadius = 6;
+            _objectiveCard.style.borderBottomLeftRadius = 6;
+            _objectiveCard.style.borderBottomRightRadius = 6;
+            _objectiveCard.style.borderLeftWidth = 3;
+            _objectiveCard.style.borderLeftColor = new Color(0.90f, 0.65f, 0.25f, 0.9f);
+            _objectiveCard.style.paddingLeft = 12;
+            _objectiveCard.style.paddingRight = 12;
+            _objectiveCard.style.paddingTop = 8;
+            _objectiveCard.style.paddingBottom = 8;
+            _objectiveCard.style.display = DisplayStyle.None;
+
+            _objectiveText = new Label();
+            _objectiveText.pickingMode = PickingMode.Ignore;
+            _objectiveText.style.color = new Color(0.93f, 0.95f, 0.98f, 1f);
+            _objectiveText.style.fontSize = 12;
+            _objectiveCard.Add(_objectiveText);
+            _hudContainer.Add(_objectiveCard);
+
+            // Hold-R Reset progress bar
+            _resetBarBg = new VisualElement();
+            _resetBarBg.pickingMode = PickingMode.Ignore;
+            _resetBarBg.style.position = Position.Absolute;
+            _resetBarBg.style.bottom = 104;
+            _resetBarBg.style.alignSelf = Align.Center;
+            _resetBarBg.style.width = 240;
+            _resetBarBg.style.height = 14;
+            _resetBarBg.style.backgroundColor = new Color(0.08f, 0.10f, 0.14f, 0.86f);
+            _resetBarBg.style.borderTopLeftRadius = 4;
+            _resetBarBg.style.borderTopRightRadius = 4;
+            _resetBarBg.style.borderBottomLeftRadius = 4;
+            _resetBarBg.style.borderBottomRightRadius = 4;
+            _resetBarBg.style.display = DisplayStyle.None;
+
+            _resetBarFill = new VisualElement();
+            _resetBarFill.pickingMode = PickingMode.Ignore;
+            _resetBarFill.style.height = 14;
+            _resetBarFill.style.width = Length.Percent(0f);
+            _resetBarFill.style.backgroundColor = new Color(0.95f, 0.68f, 0.22f, 1f);
+            _resetBarFill.style.borderTopLeftRadius = 4;
+            _resetBarFill.style.borderTopRightRadius = 4;
+            _resetBarFill.style.borderBottomLeftRadius = 4;
+            _resetBarFill.style.borderBottomRightRadius = 4;
+            _resetBarBg.Add(_resetBarFill);
+            _hudContainer.Add(_resetBarBg);
+
+            // Victory banner
+            _victoryBanner = new VisualElement();
+            _victoryBanner.pickingMode = PickingMode.Ignore;
+            _victoryBanner.style.position = Position.Absolute;
+            _victoryBanner.style.top = 72;
+            _victoryBanner.style.alignSelf = Align.Center;
+            _victoryBanner.style.backgroundColor = new Color(0.10f, 0.34f, 0.22f, 0.92f);
+            _victoryBanner.style.borderTopLeftRadius = 8;
+            _victoryBanner.style.borderTopRightRadius = 8;
+            _victoryBanner.style.borderBottomLeftRadius = 8;
+            _victoryBanner.style.borderBottomRightRadius = 8;
+            _victoryBanner.style.paddingLeft = 20;
+            _victoryBanner.style.paddingRight = 20;
+            _victoryBanner.style.paddingTop = 12;
+            _victoryBanner.style.paddingBottom = 12;
+            _victoryBanner.style.display = DisplayStyle.None;
+
+            _victoryText = new Label();
+            _victoryText.pickingMode = PickingMode.Ignore;
+            _victoryText.style.color = Color.white;
+            _victoryText.style.fontSize = 18;
+            _victoryText.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _victoryBanner.Add(_victoryText);
+            _hudContainer.Add(_victoryBanner);
+        }
+
+        private void UpdateObjectiveAndResetUI()
+        {
+            if (_objectiveCard != null && _objectiveText != null)
+            {
+                if (puzzleDoor != null)
+                {
+                    bool pOk = puzzleDoor.ArePlatesSatisfied;
+                    bool kOk = puzzleDoor.AreSocketsSatisfied;
+                    bool uOk = puzzleDoor.AreUVSensorsSatisfied;
+
+                    string doorState = puzzleDoor.IsOpen ? "DOOR OPEN — EXIT NORTH" : $"{puzzleDoor.SatisfiedCount}/{puzzleDoor.TotalConditionCount} LOCKS";
+                    _objectiveText.text =
+                        $"ARCHIVE EXIT ({doorState})\n" +
+                        $"{(pOk ? "[✓]" : "[ ]")} Weight Plate (>=10 kg)\n" +
+                        $"{(kOk ? "[✓]" : "[ ]")} Archive Key Socket\n" +
+                        $"{(uOk ? "[✓]" : "[ ]")} UV Security Lock\n" +
+                        $"Hold [R] Reset Unsolved Props";
+                    _objectiveCard.style.display = DisplayStyle.Flex;
+                }
+                else
+                {
+                    _objectiveCard.style.display = DisplayStyle.None;
+                }
+            }
+
+            if (_resetBarBg != null && _resetBarFill != null)
+            {
+                if (roomResetController != null && roomResetController.IsHoldingReset)
+                {
+                    _resetBarFill.style.width = Length.Percent(roomResetController.HoldProgress * 100f);
+                    _resetBarBg.style.display = DisplayStyle.Flex;
+                }
+                else
+                {
+                    _resetBarBg.style.display = DisplayStyle.None;
+                }
+            }
+
+            if (_victoryBanner != null && _victoryText != null)
+            {
+                if (exitGoalTrigger != null && exitGoalTrigger.IsCompleted)
+                {
+                    _victoryText.text = $"ARCHIVE ESCAPED  ({exitGoalTrigger.ElapsedSeconds:F1}s)";
+                    _victoryBanner.style.display = DisplayStyle.Flex;
+                }
+                else
+                {
+                    _victoryBanner.style.display = DisplayStyle.None;
+                }
+            }
         }
 
         private void UpdateDiegeticPrompt()

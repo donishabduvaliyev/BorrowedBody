@@ -9,7 +9,9 @@
     "BorrowedBody.Input",
     "BorrowedBody.Player",
     "BorrowedBody.Possession",
-    "BorrowedBody.Objects"
+    "BorrowedBody.Objects",
+    "BorrowedBody.Atmosphere",
+    "BorrowedBody.Puzzles"
   ],
   "includePlatforms": [
     "Editor"

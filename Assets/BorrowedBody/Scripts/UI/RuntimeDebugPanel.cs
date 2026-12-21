@@ -1,4 +1,6 @@
+using BorrowedBody.Atmosphere;
 using BorrowedBody.Possession;
+using BorrowedBody.Puzzles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -15,6 +17,9 @@ namespace BorrowedBody.UI
         [SerializeField] private PossessionManager possessionManager;
         [SerializeField] private bool startVisible;
 
+        private PuzzleDoor _puzzleDoor;
+        private RoomResetController _resetController;
+        private SurfaceFoleyRouter _foleyRouter;
         private VisualElement _panel;
         private Label _text;
         private bool _visible;
@@ -30,6 +35,9 @@ namespace BorrowedBody.UI
             _visible = startVisible;
             if (possessionManager == null)
                 possessionManager = FindAnyObjectByType<PossessionManager>();
+            _puzzleDoor = FindAnyObjectByType<PuzzleDoor>();
+            _resetController = FindAnyObjectByType<RoomResetController>();
+            _foleyRouter = FindAnyObjectByType<SurfaceFoleyRouter>();
         }
 
         private void OnEnable()
@@ -97,6 +105,14 @@ namespace BorrowedBody.UI
                 ? sp.Breadcrumbs.LastSafePosition.ToString("F2")
                 : "n/a";
 
+            string puzzleStr = _puzzleDoor != null
+                ? $"Locks: {_puzzleDoor.SatisfiedCount}/{_puzzleDoor.TotalConditionCount} Open={_puzzleDoor.IsOpen}"
+                : "n/a";
+            string resetStr = _resetController != null
+                ? $"hold={_resetController.HoldProgress:P0} count={_resetController.ResetCount}"
+                : "n/a";
+            string noiseStr = _foleyRouter != null ? _foleyRouter.LastNoiseSummary : "n/a";
+
             _text.text =
                 $"[BORROWED BODY DEBUG — F3]\n" +
                 $"State: {possessionManager.CurrentState} | Active: {(active != null ? active.DisplayName : "Spirit")}\n" +
@@ -105,7 +121,9 @@ namespace BorrowedBody.UI
                 $"Rejected: {possessionManager.RejectedTransitionRequests} | Rollbacks: {possessionManager.RollbackCount}\n" +
                 $"SafeExit: {(exit != null ? exit.LastSummary : "n/a")}\n" +
                 $"Spirit Ground: {groundStr}\n" +
-                $"Breadcrumb: {crumbStr}";
+                $"Breadcrumb: {crumbStr}\n" +
+                $"Puzzle: {puzzleStr} | Reset: {resetStr}\n" +
+                $"LastNoise: {noiseStr}";
         }
     }
 }

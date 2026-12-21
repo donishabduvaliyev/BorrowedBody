@@ -525,6 +525,7 @@ GameObject:
   - component: {fileID: 4465269251698685560}
   - component: {fileID: 3691870343958780266}
   - component: {fileID: 8869609424527023467}
+  - component: {fileID: 5906364358568332914}
   m_Layer: 8
   m_Name: VacuumCleaner
   m_TagString: Untagged
@@ -633,6 +634,24 @@ MonoBehaviour:
   controller: {fileID: 3691870343958780266}
   cameraAnchor: {fileID: 1096942007874653960}
   canBePossessed: 1
+--- !u!114 &5906364358568332914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7592230811539054652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 753bfd9162afb4e01933beffdb397dae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BorrowedBody.Atmosphere::BorrowedBody.Atmosphere.PhysicsNoiseEmitter
+  soundBus: {fileID: 11400000, guid: e56e31c5146864964bd7fcdf1128bf5f, type: 2}
+  impulseThreshold: 1.6
+  maxImpulse: 22
+  cooldownSeconds: 0.08
+  fallbackSurface: 0
+  playSpatialAudio: 1
 --- !u!1 &7975645920133510209
 GameObject:
   m_ObjectHideFlags: 0

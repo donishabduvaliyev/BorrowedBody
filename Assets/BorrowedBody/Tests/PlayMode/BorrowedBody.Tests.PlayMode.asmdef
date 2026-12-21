@@ -11,7 +11,9 @@
     "BorrowedBody.Player",
     "BorrowedBody.Camera",
     "BorrowedBody.Possession",
-    "BorrowedBody.Objects"
+    "BorrowedBody.Objects",
+    "BorrowedBody.Atmosphere",
+    "BorrowedBody.Puzzles"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

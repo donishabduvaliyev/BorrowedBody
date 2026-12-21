@@ -1,6 +1,7 @@
 using System;
 using BorrowedBody.Atmosphere;
 using BorrowedBody.Core;
+using BorrowedBody.Objects;
 using UnityEngine;
 
 namespace BorrowedBody.Puzzles
@@ -14,7 +15,7 @@ namespace BorrowedBody.Puzzles
     {
         [SerializeField] private string requiredItemId = "archive_key";
         [SerializeField] private Transform socketMount;
-        [SerializeField] private float maxSnapSpeed = 6.0f;
+        [SerializeField] private float maxSnapSpeed = 22.0f;
         [SerializeField] private Renderer indicatorRenderer;
         [SerializeField] private Color idleColor = new Color(0.85f, 0.65f, 0.20f);
         [SerializeField] private Color unlockedColor = new Color(0.24f, 0.90f, 0.45f);
@@ -58,15 +59,32 @@ namespace BorrowedBody.Puzzles
                 return;
 
             var prop = other.GetComponentInParent<ResettableProp>();
+            VacuumController vac = null;
+            if (prop == null)
+            {
+                vac = other.GetComponentInParent<VacuumController>();
+                if (vac != null && vac.HasHeldItem && vac.HeldBody != null)
+                    prop = vac.HeldBody.GetComponent<ResettableProp>();
+            }
+
             if (prop == null || prop.IsSolved || prop.ItemId != requiredItemId)
                 return;
 
-            var rb = prop.GetComponent<Rigidbody>();
-            if (rb == null || rb.isKinematic) // Don't steal a key still held in Vacuum HoldSocket.
-                return;
+            Rigidbody rb = prop.GetComponent<Rigidbody>();
+            if (vac != null)
+            {
+                rb = vac.ReleaseHeldForSocket();
+                if (rb == null)
+                    return;
+            }
+            else
+            {
+                if (rb == null || rb.isKinematic)
+                    return;
 
-            if (rb.linearVelocity.magnitude > maxSnapSpeed)
-                return;
+                if (rb.linearVelocity.magnitude > maxSnapSpeed)
+                    return;
+            }
 
             _slottedKey = prop;
             prop.MarkSolved(true);

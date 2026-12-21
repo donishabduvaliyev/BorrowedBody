@@ -122,18 +122,104 @@ namespace BorrowedBody.Objects
             Rigidbody released = _heldBody;
             Transform nozzle = NozzleTransform;
             Vector3 launchDir = nozzle.forward.normalized;
-            Vector3 spawnPos = nozzle.position + launchDir * 0.7f;
+
+            float objRadius = 0.28f;
+            Collider heldCol = released.GetComponentInChildren<Collider>();
+            if (heldCol != null)
+            {
+                Vector3 ext = heldCol.bounds.extents;
+                objRadius = Mathf.Clamp(Mathf.Max(ext.x, Mathf.Max(ext.y, ext.z)), 0.18f, 0.48f);
+            }
+
+            Vector3 spawnPos = ComputeSafeLaunchPosition(nozzle.position, launchDir, 0.7f, objRadius, released);
 
             RestoreHeldPhysics(released);
+            released.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             released.transform.SetParent(_heldOrigParent, true);
             released.transform.position = spawnPos;
             released.position = spawnPos;
             released.linearVelocity = Vector3.zero;
             released.angularVelocity = Vector3.zero;
-            released.AddForce(launchDir * config.launchImpulse, ForceMode.VelocityChange);
+
+            Vector3 lobDir = (launchDir + Vector3.up * 0.22f).normalized;
+            released.AddForce(lobDir * config.launchImpulse, ForceMode.VelocityChange);
 
             ClearHeldReference();
             return true;
+        }
+
+        /// <summary>
+        /// Releases the currently held Rigidbody without applying launch impulse (used by KeySocket auto-delivery).
+        /// </summary>
+        public Rigidbody ReleaseHeldForSocket()
+        {
+            ValidateHeldReference();
+            if (_heldBody == null)
+                return null;
+
+            Rigidbody released = _heldBody;
+            RestoreHeldPhysics(released);
+            released.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            released.transform.SetParent(_heldOrigParent, true);
+            released.linearVelocity = Vector3.zero;
+            released.angularVelocity = Vector3.zero;
+            ClearHeldReference();
+            return released;
+        }
+
+        private Vector3 ComputeSafeLaunchPosition(Vector3 nozzlePos, Vector3 launchDir, float desiredOffset, float objRadius, Rigidbody released)
+        {
+            int launchMask = PhysicsLayers.ObstacleMask | (1 << PhysicsLayers.DynamicProp) | (1 << PhysicsLayers.Possessable);
+            Vector3 castOrigin = nozzlePos - launchDir * 0.20f;
+            float castDist = desiredOffset + 0.20f;
+            float safeForward = desiredOffset;
+
+            int hits = Physics.SphereCastNonAlloc(castOrigin, objRadius * 0.6f, launchDir, _losBuffer, castDist, launchMask, QueryTriggerInteraction.Ignore);
+            float minHitDist = float.PositiveInfinity;
+            for (int i = 0; i < hits; i++)
+            {
+                Collider c = _losBuffer[i].collider;
+                if (c == null || IsOwnCollider(c) || c.attachedRigidbody == released)
+                    continue;
+                if (_losBuffer[i].distance < minHitDist)
+                    minHitDist = _losBuffer[i].distance;
+            }
+
+            if (minHitDist < float.PositiveInfinity)
+                safeForward = Mathf.Clamp(minHitDist - 0.20f - objRadius - 0.05f, 0.05f, desiredOffset);
+
+            Vector3 spawnPos = nozzlePos + launchDir * safeForward;
+
+            if (Physics.Raycast(spawnPos + Vector3.up * 0.5f, Vector3.down, out RaycastHit floorHit, 2.0f, PhysicsLayers.WalkableMask, QueryTriggerInteraction.Ignore))
+                spawnPos.y = Mathf.Max(spawnPos.y, floorHit.point.y + objRadius + 0.06f);
+
+            for (int iter = 0; iter < 2; iter++)
+            {
+                int overlapCount = Physics.OverlapSphereNonAlloc(spawnPos, objRadius, _suctionBuffer, PhysicsLayers.ObstacleMask, QueryTriggerInteraction.Ignore);
+                bool pushed = false;
+                for (int i = 0; i < overlapCount; i++)
+                {
+                    Collider c = _suctionBuffer[i];
+                    if (c == null || IsOwnCollider(c) || c.attachedRigidbody == released)
+                        continue;
+
+                    if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider || (c is MeshCollider mc && mc.convex))
+                    {
+                        Vector3 closest = c.ClosestPoint(spawnPos);
+                        Vector3 push = spawnPos - closest;
+                        float d = push.magnitude;
+                        if (d < objRadius && d > 1e-5f)
+                        {
+                            spawnPos += (push / d) * (objRadius - d);
+                            pushed = true;
+                        }
+                    }
+                }
+                if (!pushed)
+                    break;
+            }
+
+            return spawnPos;
         }
 
         public void ForceReleaseHeldForReset()

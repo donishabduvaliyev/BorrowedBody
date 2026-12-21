@@ -204,8 +204,9 @@ namespace BorrowedBody.Editor
                 crb.mass = 3.5f;
                 crb.linearDamping = 0.5f;
                 crb.interpolation = RigidbodyInterpolation.Interpolate;
+                crb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 crate.AddComponent<PhysicsNoiseEmitter>().Configure(soundBus, SurfaceType.Wood);
-                crate.AddComponent<ResettableProp>().Configure($"crate_{i + 1}", keyItem: false);
+                crate.AddComponent<ResettableProp>().Configure($"crate_{i + 1}", keyItem: false, minY: -0.5f);
             }
 
             // === LOCK 2: KEY ALCOVE (East) + LOW SLIT + KEY SOCKET (North-East) ===
@@ -223,21 +224,22 @@ namespace BorrowedBody.Editor
             var keyRb = key.AddComponent<Rigidbody>();
             keyRb.mass = 1.0f;
             keyRb.interpolation = RigidbodyInterpolation.Interpolate;
+            keyRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             key.AddComponent<PhysicsNoiseEmitter>().Configure(soundBus, SurfaceType.Metal);
-            key.AddComponent<ResettableProp>().Configure("archive_key", keyItem: true);
+            key.AddComponent<ResettableProp>().Configure("archive_key", keyItem: true, minY: -0.35f);
 
             // KeySocket Pedestal (North-East near Exit Door)
-            CreateTaggedBox("KeySocket_Pedestal", env.transform, new Vector3(5.2f, 0.55f, 10.6f), new Vector3(1.1f, 1.1f, 1.1f), doorMat, PhysicsLayers.Walkable, SurfaceType.Metal);
-            var socketLed = CreateTaggedBox("KeySocket_Glow", env.transform, new Vector3(5.2f, 1.12f, 10.6f), new Vector3(0.85f, 0.08f, 0.85f), indicatorMat, PhysicsLayers.Default, SurfaceType.Metal);
+            CreateTaggedBox("KeySocket_Pedestal", env.transform, new Vector3(5.2f, 0.35f, 10.6f), new Vector3(1.1f, 0.70f, 1.1f), doorMat, PhysicsLayers.Walkable, SurfaceType.Metal);
+            var socketLed = CreateTaggedBox("KeySocket_Glow", env.transform, new Vector3(5.2f, 0.72f, 10.6f), new Vector3(0.90f, 0.08f, 0.90f), indicatorMat, PhysicsLayers.Default, SurfaceType.Metal);
             Object.DestroyImmediate(socketLed.GetComponent<Collider>());
             var socketMount = new GameObject("SocketMount").transform;
-            socketMount.position = new Vector3(5.2f, 1.32f, 10.6f);
+            socketMount.position = new Vector3(5.2f, 0.92f, 10.6f);
 
             var socketTriggerGo = new GameObject("KeySocket_Lock2");
-            socketTriggerGo.transform.position = new Vector3(5.2f, 1.25f, 10.6f);
+            socketTriggerGo.transform.position = new Vector3(5.2f, 0.95f, 10.6f);
             var socketCol = socketTriggerGo.AddComponent<BoxCollider>();
             socketCol.isTrigger = true;
-            socketCol.size = new Vector3(1.8f, 1.6f, 1.8f);
+            socketCol.size = new Vector3(2.4f, 1.9f, 2.4f);
             var keySocket = socketTriggerGo.AddComponent<KeySocket>();
             keySocket.Configure("archive_key", socketMount, socketLed.GetComponent<Renderer>());
 

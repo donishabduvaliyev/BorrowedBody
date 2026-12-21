@@ -414,6 +414,89 @@ namespace BorrowedBody.Tests.PlayMode
             Assert.AreEqual(possB, best, "TargetSelector must choose nearby Chair B in front of Spirit, not recently released Chair A behind Spirit.");
         }
 
+        [UnityTest]
+        public IEnumerator Vacuum_LaunchAgainstSolidPedestal_NeverEmbedsKeyInsidePedestal()
+        {
+            var pedestal = CreateBox("Pedestal", new Vector3(0f, 0.35f, 1.6f), new Vector3(1.1f, 0.70f, 1.1f), PhysicsLayers.Walkable);
+            var pedestalCol = pedestal.GetComponent<Collider>();
+
+            var vacGo = new GameObject("Vacuum");
+            vacGo.layer = PhysicsLayers.Possessable;
+            vacGo.transform.SetParent(_root.transform, false);
+            vacGo.transform.position = new Vector3(0f, 0.05f, 0f);
+            vacGo.AddComponent<BoxCollider>().size = new Vector3(0.7f, 0.7f, 0.9f);
+            vacGo.AddComponent<Rigidbody>().isKinematic = true;
+            var nozzle = new GameObject("Nozzle").transform;
+            nozzle.SetParent(vacGo.transform, false);
+            nozzle.localPosition = new Vector3(0f, 0.34f, 0.68f);
+            var socket = new GameObject("Socket").transform;
+            socket.SetParent(nozzle, false);
+            var vac = vacGo.AddComponent<VacuumController>();
+            vac.Configure(_vacuumConfig, nozzle, socket);
+
+            var key = CreateBox("ArchiveKey", new Vector3(0f, 0.34f, 0.90f), new Vector3(0.45f, 0.32f, 0.65f), PhysicsLayers.DynamicProp);
+            key.AddComponent<Rigidbody>().mass = 1.0f;
+
+            vac.OnPossessed();
+            vac.HandleActionHoldState(true, false);
+            yield return WaitFixedSteps(15);
+            Assert.IsTrue(vac.HasHeldItem, "Vacuum should capture ArchiveKey before launch test.");
+
+            Assert.IsTrue(vac.LaunchHeldItem());
+            yield return WaitFixedSteps(20);
+
+            Assert.Greater(key.transform.position.y, 0.05f, $"Launched key must never sink into floor (actual y={key.transform.position.y:F3}).");
+            Assert.IsFalse(pedestalCol.bounds.Contains(key.transform.position),
+                $"Launched key must never embed inside solid pedestal (keyPos={key.transform.position}, pedBounds={pedestalCol.bounds}).");
+        }
+
+        [UnityTest]
+        public IEnumerator KeySocket_AcceptsKeyDirectlyFromVacuum_AndUnlocks()
+        {
+            var mount = new GameObject("SocketMount").transform;
+            mount.SetParent(_root.transform, false);
+            mount.position = new Vector3(0f, 0.92f, 2.0f);
+
+            var socketGo = CreateBox("KeySocket", new Vector3(0f, 0.95f, 2.0f), new Vector3(2.4f, 1.9f, 2.4f), PhysicsLayers.Default, isTrigger: true);
+            var socket = socketGo.AddComponent<KeySocket>();
+            socket.Configure("archive_key", mount, null);
+
+            var vacGo = new GameObject("Vacuum");
+            vacGo.layer = PhysicsLayers.Possessable;
+            vacGo.transform.SetParent(_root.transform, false);
+            vacGo.transform.position = new Vector3(0f, 0.05f, 0f);
+            vacGo.AddComponent<BoxCollider>().size = new Vector3(0.7f, 0.7f, 0.9f);
+            var vacRb = vacGo.AddComponent<Rigidbody>();
+            vacRb.isKinematic = true;
+            var nozzle = new GameObject("Nozzle").transform;
+            nozzle.SetParent(vacGo.transform, false);
+            nozzle.localPosition = new Vector3(0f, 0.34f, 0.68f);
+            var holdSocket = new GameObject("HoldSocket").transform;
+            holdSocket.SetParent(nozzle, false);
+            var vac = vacGo.AddComponent<VacuumController>();
+            vac.Configure(_vacuumConfig, nozzle, holdSocket);
+
+            var key = CreateBox("ArchiveKey", new Vector3(0f, 0.34f, 0.9f), new Vector3(0.45f, 0.32f, 0.65f), PhysicsLayers.DynamicProp);
+            key.AddComponent<Rigidbody>().mass = 1.0f;
+            var keyProp = key.AddComponent<ResettableProp>();
+            keyProp.Configure("archive_key", keyItem: true);
+            keyProp.CaptureInitialState();
+
+            vac.OnPossessed();
+            vac.HandleActionHoldState(true, false);
+            yield return WaitFixedSteps(15);
+            Assert.IsTrue(vac.HasHeldItem, "Vacuum should hold ArchiveKey.");
+
+            // Move Vacuum directly into the KeySocket trigger zone.
+            vacGo.transform.position = new Vector3(0f, 0.05f, 1.6f);
+            vacRb.position = new Vector3(0f, 0.05f, 1.6f);
+            yield return WaitFixedSteps(10);
+
+            Assert.IsFalse(vac.HasHeldItem, "KeySocket must release key from Vacuum on delivery.");
+            Assert.IsTrue(socket.IsUnlocked, "KeySocket must unlock on direct Vacuum delivery.");
+            Assert.IsTrue(keyProp.IsSolved, "Key prop must be marked solved once slotted.");
+        }
+
         private static IEnumerator WaitFixedSteps(int steps)
         {
             for (int i = 0; i < steps; i++)

@@ -30,6 +30,10 @@ namespace BorrowedBody.Possession
 
         public virtual void HandleLook(Vector2 lookInput) { }
 
+        public virtual string ControlsHint => "WASD Move  |  LMB Primary  |  F Secondary  |  Space Self-Right";
+
+        public virtual void HandleActionHoldState(bool primaryHeld, bool secondaryHeld) { }
+
         public virtual void HandlePrimaryAction()
         {
             PrimaryActionCallsReceived++;

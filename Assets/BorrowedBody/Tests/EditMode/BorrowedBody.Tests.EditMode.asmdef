@@ -8,7 +8,8 @@
     "BorrowedBody.Core",
     "BorrowedBody.Input",
     "BorrowedBody.Player",
-    "BorrowedBody.Possession"
+    "BorrowedBody.Possession",
+    "BorrowedBody.Objects"
   ],
   "includePlatforms": [
     "Editor"

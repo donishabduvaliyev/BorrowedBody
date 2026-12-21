@@ -52,6 +52,8 @@ namespace BorrowedBody.Input
         public bool IsLookFromPointer { get; private set; }
         public bool IsResonanceHeld { get; private set; }
         public bool IsResetHeld { get; private set; }
+        public bool IsPrimaryActionHeld { get; private set; }
+        public bool IsSecondaryActionHeld { get; private set; }
 
         public bool IsSpiritMapEnabled => _spiritMap != null && _spiritMap.enabled;
         public bool IsPossessedMapEnabled => _possessedMap != null && _possessedMap.enabled;
@@ -258,6 +260,8 @@ namespace BorrowedBody.Input
                     IsLookFromPointer = _possessedLook?.activeControl?.device is Mouse;
                     IsResonanceHeld = _overrideResonanceHeld ?? (_possessedResonance != null && _possessedResonance.IsPressed());
                     IsResetHeld = _possessedReset != null && _possessedReset.IsPressed();
+                    IsPrimaryActionHeld = _possessedPrimary != null && _possessedPrimary.IsPressed();
+                    IsSecondaryActionHeld = _possessedSecondary != null && _possessedSecondary.IsPressed();
                     break;
 
                 case InputMode.Transitioning:
@@ -266,6 +270,8 @@ namespace BorrowedBody.Input
                     IsLookFromPointer = _transitionLook?.activeControl?.device is Mouse;
                     IsResonanceHeld = false;
                     IsResetHeld = false;
+                    IsPrimaryActionHeld = false;
+                    IsSecondaryActionHeld = false;
                     break;
 
                 default:
@@ -289,6 +295,8 @@ namespace BorrowedBody.Input
             IsLookFromPointer = false;
             IsResonanceHeld = false;
             IsResetHeld = false;
+            IsPrimaryActionHeld = false;
+            IsSecondaryActionHeld = false;
         }
 
         private static InputActionAsset BuildDefaultAsset()

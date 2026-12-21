@@ -43,6 +43,8 @@ namespace BorrowedBody.Possession
 
         private bool? _overrideResonanceActive;
         private Vector2? _overrideMoveInput;
+        private bool? _overridePrimaryHeld;
+        private bool? _overrideSecondaryHeld;
         private bool _isDestroying;
 
         public PossessionState CurrentState => _state;
@@ -168,6 +170,16 @@ namespace BorrowedBody.Possession
         public void SetOverrideMoveInput(Vector2? moveInput)
         {
             _overrideMoveInput = moveInput;
+        }
+
+        public void SetOverridePrimaryHeld(bool? held)
+        {
+            _overridePrimaryHeld = held;
+        }
+
+        public void SetOverrideSecondaryHeld(bool? held)
+        {
+            _overrideSecondaryHeld = held;
         }
 
         private void Update()
@@ -310,8 +322,11 @@ namespace BorrowedBody.Possession
             // Step 3: Release control of origin WITHOUT killing its Rigidbody momentum (mid-roll launch).
             if (_originObject != null && _originObject.Controller != null)
             {
+                _originObject.Controller.HandleActionHoldState(false, false);
                 _originObject.Controller.OnReleased();
             }
+            _overridePrimaryHeld = null;
+            _overrideSecondaryHeld = null;
 
             _activeObject = null;
             _arcStart = _originObject != null ? _originObject.WorldBounds.center : destination.WorldBounds.center;
@@ -347,7 +362,12 @@ namespace BorrowedBody.Possession
             PossessableObject releasing = _activeObject;
             _originObject = releasing;
             if (releasing.Controller != null)
+            {
+                releasing.Controller.HandleActionHoldState(false, false);
                 releasing.Controller.OnReleased();
+            }
+            _overridePrimaryHeld = null;
+            _overrideSecondaryHeld = null;
 
             _activeObject = null;
             _arcStart = releasing.WorldBounds.center;
@@ -379,9 +399,14 @@ namespace BorrowedBody.Possession
 
             PossessableObject sourceForExit = _activeObject != null ? _activeObject : _originObject;
             if (_activeObject != null && _activeObject.Controller != null)
+            {
+                _activeObject.Controller.HandleActionHoldState(false, false);
                 _activeObject.Controller.OnReleased();
+            }
             if (_originObject != null)
                 _originObject.ReleaseReservation(this);
+            _overridePrimaryHeld = null;
+            _overrideSecondaryHeld = null;
 
             _activeObject = null;
             _originObject = null;
@@ -574,6 +599,10 @@ namespace BorrowedBody.Possession
             Vector3 camFwd = cameraDirector != null ? cameraDirector.CameraForward : Vector3.forward;
             Vector3 camRight = cameraDirector != null ? cameraDirector.CameraRight : Vector3.right;
             _activeObject.Controller.HandleMove(move, camFwd, camRight);
+
+            bool primaryHeld = _overridePrimaryHeld ?? (inputRouter != null && inputRouter.IsPrimaryActionHeld);
+            bool secondaryHeld = _overrideSecondaryHeld ?? (inputRouter != null && inputRouter.IsSecondaryActionHeld);
+            _activeObject.Controller.HandleActionHoldState(primaryHeld, secondaryHeld);
 
             if (inputRouter != null)
                 _activeObject.Controller.HandleLook(inputRouter.LookInput);

@@ -27,6 +27,7 @@ namespace BorrowedBody.Objects
         public override Rigidbody Body => _rb != null ? _rb : (_rb = GetComponent<Rigidbody>());
         public OfficeChairConfig Config => config;
         public bool IsBraking => Time.fixedTime < _brakeUntilTime;
+        public override string ControlsHint => "WASD Drive  |  LMB Boost  |  F Brake  |  Space Self-Right";
 
         private void Awake()
         {

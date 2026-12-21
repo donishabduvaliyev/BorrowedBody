@@ -62,6 +62,7 @@ namespace BorrowedBody.UI
                 return;
 
             UpdateDiegeticPrompt();
+            UpdateControlsBar();
             UpdateToast();
         }
 
@@ -240,7 +241,10 @@ namespace BorrowedBody.UI
             {
                 _bodyBadgeLabel.text = $"BODY: {possessionManager.ActiveObject.DisplayName.ToUpperInvariant()}";
                 _bodyBadgeLabel.style.color = new Color(1f, 0.85f, 0.35f, 1f);
-                _controlsLabel.text = "WASD Drive  |  LMB Boost  |  F Brake  |  Space Self-Right  |  RMB+E Hop  |  Q Release  |  F3 Debug";
+                string hint = possessionManager.ActiveObject.Controller != null
+                    ? possessionManager.ActiveObject.Controller.ControlsHint
+                    : "WASD Move  |  LMB Primary  |  F Secondary";
+                _controlsLabel.text = $"{hint}  |  RMB+E Hop  |  Q Release  |  F3 Debug";
             }
             else if (possessionManager.IsTransitioning)
             {

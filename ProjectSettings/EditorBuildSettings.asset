@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/BorrowedBody/Scenes/Bootstrap/Bootstrap.unity
     guid: 94df0d7578cf04c54b7af7adb8d167fb
   - enabled: 1
+    path: Assets/BorrowedBody/Scenes/TestScenes/Phase3_ObjectsTest.unity
+    guid: c405ce55406a340a68644ee79087bc66
+  - enabled: 1
     path: Assets/BorrowedBody/Scenes/TestScenes/Phase2_PossessionTest.unity
     guid: 5156899ba44774073b244bcae4650838
   - enabled: 1

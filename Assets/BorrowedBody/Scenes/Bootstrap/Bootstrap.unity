@@ -177,7 +177,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BorrowedBody.Core::BorrowedBody.Core.GameBootstrapper
   sceneFlowManager: {fileID: 438674819}
-  initialWorldSceneName: Phase2_PossessionTest
+  initialWorldSceneName: Phase3_ObjectsTest
   autoLoadInitialScene: 1
 --- !u!4 &438674821
 Transform:

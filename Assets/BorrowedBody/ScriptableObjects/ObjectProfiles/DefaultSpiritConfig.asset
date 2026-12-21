@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a55127fab04d74b8fa05fefa5ca2d9fb, type: 3}
+  m_Name: DefaultSpiritConfig
+  m_EditorClassIdentifier: BorrowedBody.Player::BorrowedBody.Player.SpiritConfig
+  targetHoverHeight: 1.15
+  rayLength: 2
+  perimeterRayRadius: 0.28
+  hoverKp: 55
+  hoverKd: 13
+  maxVerticalAccel: 40
+  maxWalkableSlopeDeg: 42
+  moveSpeed: 6.5
+  horizontalAccelGain: 10
+  maxHorizontalAccel: 40
+  turnSpeedDegPerSec: 540
+  dashImpulse: 8.5
+  dashCooldown: 1.2
+  missingGroundGravityScale: 0.65
+  maxFallSpeed: 12
+  breadcrumbInterval: 0.5
+  oobMinY: -8

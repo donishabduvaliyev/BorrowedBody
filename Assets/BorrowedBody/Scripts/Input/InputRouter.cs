@@ -1,0 +1,357 @@
+using System;
+using BorrowedBody.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BorrowedBody.Input
+{
+    /// <summary>
+    /// Single authority for Input System action-map switching.
+    /// Guarantees only one gameplay action map (Spirit, Possessed, or UI) is active at a time.
+    /// Builds default KB/M + Gamepad bindings automatically if no asset is assigned.
+    /// </summary>
+    [DefaultExecutionOrder(-400)]
+    public sealed class InputRouter : MonoBehaviour
+    {
+        [SerializeField] private InputActionAsset inputActionAsset;
+        [SerializeField] private InputMode initialMode = InputMode.Spirit;
+
+        private InputActionAsset _runtimeAsset;
+        private bool _ownsRuntimeAsset;
+
+        private InputActionMap _spiritMap;
+        private InputActionMap _possessedMap;
+        private InputActionMap _uiMap;
+
+        private InputAction _spiritMove;
+        private InputAction _spiritLook;
+        private InputAction _spiritResonance;
+        private InputAction _spiritPossess;
+        private InputAction _spiritDash;
+        private InputAction _spiritReset;
+
+        private InputAction _possessedMove;
+        private InputAction _possessedLook;
+        private InputAction _possessedResonance;
+        private InputAction _possessedHop;
+        private InputAction _possessedRelease;
+        private InputAction _possessedPrimary;
+        private InputAction _possessedSecondary;
+        private InputAction _possessedSelfRight;
+        private InputAction _possessedReset;
+
+        private InputAction _uiCancel;
+
+        public InputMode CurrentMode { get; private set; } = InputMode.Locked;
+        public Vector2 MoveInput { get; private set; }
+        public Vector2 LookInput { get; private set; }
+        public bool IsLookFromPointer { get; private set; }
+        public bool IsResonanceHeld { get; private set; }
+        public bool IsResetHeld { get; private set; }
+
+        public bool IsSpiritMapEnabled => _spiritMap != null && _spiritMap.enabled;
+        public bool IsPossessedMapEnabled => _possessedMap != null && _possessedMap.enabled;
+        public bool IsUiMapEnabled => _uiMap != null && _uiMap.enabled;
+
+        public event Action PossessPressed;
+        public event Action DashPressed;
+        public event Action SpiritHopPressed;
+        public event Action ReleasePressed;
+        public event Action PrimaryActionPressed;
+        public event Action SecondaryActionPressed;
+        public event Action SelfRightPressed;
+        public event Action CancelPressed;
+        public event Action<InputMode> ModeChanged;
+
+        private void Awake()
+        {
+            InitializeActions();
+            SetMode(initialMode);
+        }
+
+        private void OnEnable()
+        {
+            if (_runtimeAsset == null)
+                InitializeActions();
+
+            SetMode(CurrentMode == InputMode.Locked ? initialMode : CurrentMode);
+        }
+
+        private void OnDisable()
+        {
+            DisableAllMaps();
+            ClearCachedValues();
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeCallbacks();
+            DisableAllMaps();
+            if (_ownsRuntimeAsset && _runtimeAsset != null)
+            {
+                Destroy(_runtimeAsset);
+                _runtimeAsset = null;
+            }
+        }
+
+        private void Update()
+        {
+            ReadContinuousValues();
+        }
+
+        /// <summary>
+        /// Ensures actions exist even when called from EditMode tests.
+        /// </summary>
+        public void InitializeForTests()
+        {
+            if (_runtimeAsset == null)
+                InitializeActions();
+        }
+
+        public void DisposeForTests()
+        {
+            UnsubscribeCallbacks();
+            DisableAllMaps();
+            if (_ownsRuntimeAsset && _runtimeAsset != null)
+            {
+                DestroyImmediate(_runtimeAsset);
+                _runtimeAsset = null;
+            }
+        }
+
+        public void SetMode(InputMode mode)
+        {
+            if (_runtimeAsset == null)
+                InitializeActions();
+
+            DisableAllMaps();
+            ClearCachedValues();
+            CurrentMode = mode;
+
+            switch (mode)
+            {
+                case InputMode.Spirit:
+                    _spiritMap?.Enable();
+                    break;
+                case InputMode.Possessed:
+                    _possessedMap?.Enable();
+                    break;
+                case InputMode.UI:
+                    _uiMap?.Enable();
+                    break;
+                case InputMode.Locked:
+                default:
+                    break;
+            }
+
+            ModeChanged?.Invoke(mode);
+        }
+
+        private void InitializeActions()
+        {
+            if (inputActionAsset != null)
+            {
+                _runtimeAsset = Instantiate(inputActionAsset);
+                _ownsRuntimeAsset = true;
+            }
+            else
+            {
+                _runtimeAsset = BuildDefaultAsset();
+                _ownsRuntimeAsset = true;
+            }
+
+            _spiritMap = _runtimeAsset.FindActionMap("Spirit", true);
+            _possessedMap = _runtimeAsset.FindActionMap("Possessed", true);
+            _uiMap = _runtimeAsset.FindActionMap("UI", true);
+
+            _spiritMove = _spiritMap.FindAction("Move", true);
+            _spiritLook = _spiritMap.FindAction("Look", true);
+            _spiritResonance = _spiritMap.FindAction("Resonance", true);
+            _spiritPossess = _spiritMap.FindAction("Possess", true);
+            _spiritDash = _spiritMap.FindAction("Dash", true);
+            _spiritReset = _spiritMap.FindAction("ResetRoom", true);
+
+            _possessedMove = _possessedMap.FindAction("Move", true);
+            _possessedLook = _possessedMap.FindAction("Look", true);
+            _possessedResonance = _possessedMap.FindAction("Resonance", true);
+            _possessedHop = _possessedMap.FindAction("SpiritHop", true);
+            _possessedRelease = _possessedMap.FindAction("Release", true);
+            _possessedPrimary = _possessedMap.FindAction("PrimaryAction", true);
+            _possessedSecondary = _possessedMap.FindAction("SecondaryAction", true);
+            _possessedSelfRight = _possessedMap.FindAction("SelfRight", true);
+            _possessedReset = _possessedMap.FindAction("ResetRoom", true);
+
+            _uiCancel = _uiMap.FindAction("Cancel", true);
+
+            SubscribeCallbacks();
+        }
+
+        private void SubscribeCallbacks()
+        {
+            _spiritPossess.performed += OnSpiritPossess;
+            _spiritDash.performed += OnSpiritDash;
+            _possessedHop.performed += OnPossessedHop;
+            _possessedRelease.performed += OnPossessedRelease;
+            _possessedPrimary.performed += OnPossessedPrimary;
+            _possessedSecondary.performed += OnPossessedSecondary;
+            _possessedSelfRight.performed += OnPossessedSelfRight;
+            _uiCancel.performed += OnUiCancel;
+        }
+
+        private void UnsubscribeCallbacks()
+        {
+            if (_spiritPossess != null) _spiritPossess.performed -= OnSpiritPossess;
+            if (_spiritDash != null) _spiritDash.performed -= OnSpiritDash;
+            if (_possessedHop != null) _possessedHop.performed -= OnPossessedHop;
+            if (_possessedRelease != null) _possessedRelease.performed -= OnPossessedRelease;
+            if (_possessedPrimary != null) _possessedPrimary.performed -= OnPossessedPrimary;
+            if (_possessedSecondary != null) _possessedSecondary.performed -= OnPossessedSecondary;
+            if (_possessedSelfRight != null) _possessedSelfRight.performed -= OnPossessedSelfRight;
+            if (_uiCancel != null) _uiCancel.performed -= OnUiCancel;
+        }
+
+        private void OnSpiritPossess(InputAction.CallbackContext _) => PossessPressed?.Invoke();
+        private void OnSpiritDash(InputAction.CallbackContext _) => DashPressed?.Invoke();
+        private void OnPossessedHop(InputAction.CallbackContext _)
+        {
+            if (IsResonanceHeld)
+                SpiritHopPressed?.Invoke();
+        }
+        private void OnPossessedRelease(InputAction.CallbackContext _) => ReleasePressed?.Invoke();
+        private void OnPossessedPrimary(InputAction.CallbackContext _) => PrimaryActionPressed?.Invoke();
+        private void OnPossessedSecondary(InputAction.CallbackContext _) => SecondaryActionPressed?.Invoke();
+        private void OnPossessedSelfRight(InputAction.CallbackContext _) => SelfRightPressed?.Invoke();
+        private void OnUiCancel(InputAction.CallbackContext _) => CancelPressed?.Invoke();
+
+        private void ReadContinuousValues()
+        {
+            switch (CurrentMode)
+            {
+                case InputMode.Spirit:
+                    MoveInput = _spiritMove != null ? _spiritMove.ReadValue<Vector2>() : Vector2.zero;
+                    LookInput = _spiritLook != null ? _spiritLook.ReadValue<Vector2>() : Vector2.zero;
+                    IsLookFromPointer = _spiritLook?.activeControl?.device is Mouse;
+                    IsResonanceHeld = _spiritResonance != null && _spiritResonance.IsPressed();
+                    IsResetHeld = _spiritReset != null && _spiritReset.IsPressed();
+                    break;
+
+                case InputMode.Possessed:
+                    MoveInput = _possessedMove != null ? _possessedMove.ReadValue<Vector2>() : Vector2.zero;
+                    LookInput = _possessedLook != null ? _possessedLook.ReadValue<Vector2>() : Vector2.zero;
+                    IsLookFromPointer = _possessedLook?.activeControl?.device is Mouse;
+                    IsResonanceHeld = _possessedResonance != null && _possessedResonance.IsPressed();
+                    IsResetHeld = _possessedReset != null && _possessedReset.IsPressed();
+                    break;
+
+                default:
+                    ClearCachedValues();
+                    break;
+            }
+        }
+
+        private void DisableAllMaps()
+        {
+            _spiritMap?.Disable();
+            _possessedMap?.Disable();
+            _uiMap?.Disable();
+        }
+
+        private void ClearCachedValues()
+        {
+            MoveInput = Vector2.zero;
+            LookInput = Vector2.zero;
+            IsLookFromPointer = false;
+            IsResonanceHeld = false;
+            IsResetHeld = false;
+        }
+
+        private static InputActionAsset BuildDefaultAsset()
+        {
+            InputActionAsset asset = ScriptableObject.CreateInstance<InputActionAsset>();
+            asset.name = "BorrowedBodyDefaultActions";
+
+            // Spirit map
+            InputActionMap spirit = new InputActionMap("Spirit");
+            AddMoveBindings(spirit.AddAction("Move", InputActionType.Value, expectedControlLayout: "Vector2"));
+            AddLookBindings(spirit.AddAction("Look", InputActionType.Value, expectedControlLayout: "Vector2"));
+
+            InputAction sRes = spirit.AddAction("Resonance", InputActionType.Button);
+            sRes.AddBinding("<Mouse>/rightButton");
+            sRes.AddBinding("<Gamepad>/leftTrigger");
+
+            InputAction sPos = spirit.AddAction("Possess", InputActionType.Button);
+            sPos.AddBinding("<Keyboard>/e");
+            sPos.AddBinding("<Gamepad>/buttonWest");
+
+            InputAction sDash = spirit.AddAction("Dash", InputActionType.Button);
+            sDash.AddBinding("<Keyboard>/space");
+            sDash.AddBinding("<Gamepad>/buttonSouth");
+
+            InputAction sReset = spirit.AddAction("ResetRoom", InputActionType.Button);
+            sReset.AddBinding("<Keyboard>/r");
+            sReset.AddBinding("<Gamepad>/select");
+
+            asset.AddActionMap(spirit);
+
+            // Possessed map
+            InputActionMap possessed = new InputActionMap("Possessed");
+            AddMoveBindings(possessed.AddAction("Move", InputActionType.Value, expectedControlLayout: "Vector2"));
+            AddLookBindings(possessed.AddAction("Look", InputActionType.Value, expectedControlLayout: "Vector2"));
+
+            InputAction pRes = possessed.AddAction("Resonance", InputActionType.Button);
+            pRes.AddBinding("<Mouse>/rightButton");
+            pRes.AddBinding("<Gamepad>/leftTrigger");
+
+            InputAction pHop = possessed.AddAction("SpiritHop", InputActionType.Button);
+            pHop.AddBinding("<Keyboard>/e");
+            pHop.AddBinding("<Gamepad>/buttonWest");
+
+            InputAction pRel = possessed.AddAction("Release", InputActionType.Button);
+            pRel.AddBinding("<Keyboard>/q");
+            pRel.AddBinding("<Gamepad>/buttonEast");
+
+            InputAction pPri = possessed.AddAction("PrimaryAction", InputActionType.Button);
+            pPri.AddBinding("<Mouse>/leftButton");
+            pPri.AddBinding("<Gamepad>/rightTrigger");
+
+            InputAction pSec = possessed.AddAction("SecondaryAction", InputActionType.Button);
+            pSec.AddBinding("<Keyboard>/f");
+            pSec.AddBinding("<Gamepad>/rightShoulder");
+
+            InputAction pSelf = possessed.AddAction("SelfRight", InputActionType.Button);
+            pSelf.AddBinding("<Keyboard>/space");
+            pSelf.AddBinding("<Gamepad>/buttonSouth");
+
+            InputAction pReset = possessed.AddAction("ResetRoom", InputActionType.Button);
+            pReset.AddBinding("<Keyboard>/r");
+            pReset.AddBinding("<Gamepad>/select");
+
+            asset.AddActionMap(possessed);
+
+            // UI map
+            InputActionMap ui = new InputActionMap("UI");
+            InputAction cancel = ui.AddAction("Cancel", InputActionType.Button);
+            cancel.AddBinding("<Keyboard>/escape");
+            cancel.AddBinding("<Gamepad>/start");
+            asset.AddActionMap(ui);
+
+            return asset;
+        }
+
+        private static void AddMoveBindings(InputAction move)
+        {
+            move.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/w")
+                .With("Down", "<Keyboard>/s")
+                .With("Left", "<Keyboard>/a")
+                .With("Right", "<Keyboard>/d");
+            move.AddBinding("<Gamepad>/leftStick");
+        }
+
+        private static void AddLookBindings(InputAction look)
+        {
+            look.AddBinding("<Mouse>/delta");
+            look.AddBinding("<Gamepad>/rightStick");
+        }
+    }
+}

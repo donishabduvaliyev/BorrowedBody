@@ -1,0 +1,27 @@
+{
+  "name": "BorrowedBody.Tests.PlayMode",
+  "rootNamespace": "BorrowedBody.Tests.PlayMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.Cinemachine",
+    "Unity.InputSystem",
+    "BorrowedBody.Core",
+    "BorrowedBody.Input",
+    "BorrowedBody.Player",
+    "BorrowedBody.Camera"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

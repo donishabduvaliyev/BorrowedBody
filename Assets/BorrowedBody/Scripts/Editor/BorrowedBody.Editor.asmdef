@@ -1,0 +1,25 @@
+{
+  "name": "BorrowedBody.Editor",
+  "rootNamespace": "BorrowedBody.Editor",
+  "references": [
+    "Unity.Cinemachine",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "BorrowedBody.Core",
+    "BorrowedBody.Input",
+    "BorrowedBody.Player",
+    "BorrowedBody.Camera"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

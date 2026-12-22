@@ -20,6 +20,8 @@ namespace BorrowedBody.UI
         [SerializeField] private PuzzleDoor puzzleDoor;
         [SerializeField] private RoomResetController roomResetController;
         [SerializeField] private RoomExitGoalTrigger exitGoalTrigger;
+        [SerializeField] private bool showObjectiveChecklist = true;
+        [SerializeField] private string victoryMessage = "ARCHIVE ESCAPED";
 
         private UIDocument _document;
         private VisualElement _root;
@@ -291,7 +293,7 @@ namespace BorrowedBody.UI
         {
             if (_objectiveCard != null && _objectiveText != null)
             {
-                if (puzzleDoor != null)
+                if (showObjectiveChecklist && puzzleDoor != null)
                 {
                     bool pOk = puzzleDoor.ArePlatesSatisfied;
                     bool kOk = puzzleDoor.AreSocketsSatisfied;
@@ -329,7 +331,7 @@ namespace BorrowedBody.UI
             {
                 if (exitGoalTrigger != null && exitGoalTrigger.IsCompleted)
                 {
-                    _victoryText.text = $"ARCHIVE ESCAPED  ({exitGoalTrigger.ElapsedSeconds:F1}s)";
+                    _victoryText.text = $"{victoryMessage}  ({exitGoalTrigger.ElapsedSeconds:F1}s)";
                     _victoryBanner.style.display = DisplayStyle.Flex;
                 }
                 else

@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/BorrowedBody/Scenes/Bootstrap/Bootstrap.unity
     guid: 94df0d7578cf04c54b7af7adb8d167fb
   - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/MaintenanceWing_VerticalSlice.unity
+    guid: cc90b1cefd1b84568be5fecdff7548d2
+  - enabled: 1
     path: Assets/BorrowedBody/Scenes/TestScenes/Phase4_PuzzleRoom_Archive.unity
     guid: 2107441a403034e15bf68837c0fef559
   - enabled: 1

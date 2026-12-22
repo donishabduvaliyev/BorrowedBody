@@ -11,12 +11,13 @@ namespace BorrowedBody.Atmosphere
         UVLockComplete,
         DoorSlide,
         RoomCompleteChime,
-        ResetWhoosh
+        ResetWhoosh,
+        PowerUp
     }
 
     /// <summary>
     /// Zero-dependency runtime PCM synthesizer producing cached, crisp surface impact
-    /// Foley and puzzle feedback AudioClips (no external .wav files needed).
+    /// Foley, puzzle feedback cues, and seamless environmental ambience loops.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ProceduralAudioBank
@@ -24,6 +25,9 @@ namespace BorrowedBody.Atmosphere
         private const int SampleRate = 22050;
         private static readonly Dictionary<SurfaceType, AudioClip> s_SurfaceClips = new Dictionary<SurfaceType, AudioClip>();
         private static readonly Dictionary<FeedbackCueType, AudioClip> s_CueClips = new Dictionary<FeedbackCueType, AudioClip>();
+        private static AudioClip s_RoomAmbienceClip;
+        private static AudioClip s_ElectricalHumClip;
+        private static AudioClip s_HvacDroneClip;
 
         public static AudioClip GetSurfaceImpactClip(SurfaceType surface)
         {
@@ -56,11 +60,89 @@ namespace BorrowedBody.Atmosphere
                 FeedbackCueType.DoorSlide => SynthesizeKnock("Cue_DoorSlide", 0.45f, 110f, 75f, 4.5f, 0.65f),
                 FeedbackCueType.RoomCompleteChime => SynthesizeArpeggio("Cue_Complete", 0.65f, new[] { 392f, 493.88f, 587.33f, 783.99f }),
                 FeedbackCueType.ResetWhoosh => SynthesizeKnock("Cue_Reset", 0.28f, 420f, 120f, 9f, 0.8f),
+                FeedbackCueType.PowerUp => SynthesizeChord("Cue_PowerUp", 0.55f, new[] { 120f, 180f, 240f, 360f }, 3.2f),
                 _ => SynthesizeKnock("Cue_Default", 0.10f, 300f, 150f, 25f, 0.3f)
             };
 
             s_CueClips[cue] = clip;
             return clip;
+        }
+
+        public static AudioClip GetRoomAmbienceClip()
+        {
+            if (s_RoomAmbienceClip != null)
+                return s_RoomAmbienceClip;
+
+            const float duration = 2.0f;
+            int samples = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[samples];
+            var rng = new System.Random(1013);
+            float lp = 0f;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / SampleRate;
+                float tone = 0.22f * Mathf.Sin(2f * Mathf.PI * 55f * t);
+                float raw = (float)rng.NextDouble() * 2f - 1f;
+                lp = lp * 0.96f + raw * 0.04f;
+                // Gentle edge crossfade keeps the 2s loop click-free.
+                float fade = Mathf.Clamp01(Mathf.Min(t, duration - t) / 0.08f);
+                data[i] = Mathf.Clamp((tone + lp * 0.75f) * 0.45f * fade, -1f, 1f);
+            }
+
+            s_RoomAmbienceClip = AudioClip.Create("Loop_RoomAmbience", samples, 1, SampleRate, false);
+            s_RoomAmbienceClip.SetData(data, 0);
+            return s_RoomAmbienceClip;
+        }
+
+        public static AudioClip GetElectricalHumClip()
+        {
+            if (s_ElectricalHumClip != null)
+                return s_ElectricalHumClip;
+
+            // Exact integer cycles over 2.0s (60 Hz = 120, 120 Hz = 240, 180 Hz = 360) for seamless looping.
+            const float duration = 2.0f;
+            int samples = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[samples];
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / SampleRate;
+                float hum = 0.45f * Mathf.Sin(2f * Mathf.PI * 60f * t)
+                          + 0.28f * Mathf.Sin(2f * Mathf.PI * 120f * t)
+                          + 0.12f * Mathf.Sin(2f * Mathf.PI * 180f * t);
+                data[i] = Mathf.Clamp(hum * 0.45f, -1f, 1f);
+            }
+
+            s_ElectricalHumClip = AudioClip.Create("Loop_ElectricalHum", samples, 1, SampleRate, false);
+            s_ElectricalHumClip.SetData(data, 0);
+            return s_ElectricalHumClip;
+        }
+
+        public static AudioClip GetHvacDroneClip()
+        {
+            if (s_HvacDroneClip != null)
+                return s_HvacDroneClip;
+
+            const float duration = 2.0f;
+            int samples = Mathf.RoundToInt(duration * SampleRate);
+            float[] data = new float[samples];
+            var rng = new System.Random(2027);
+            float lp = 0f;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / SampleRate;
+                float raw = (float)rng.NextDouble() * 2f - 1f;
+                lp = lp * 0.90f + raw * 0.10f;
+                float drone = 0.18f * Mathf.Sin(2f * Mathf.PI * 90f * t);
+                float fade = Mathf.Clamp01(Mathf.Min(t, duration - t) / 0.08f);
+                data[i] = Mathf.Clamp((lp * 0.85f + drone) * 0.48f * fade, -1f, 1f);
+            }
+
+            s_HvacDroneClip = AudioClip.Create("Loop_HvacDrone", samples, 1, SampleRate, false);
+            s_HvacDroneClip.SetData(data, 0);
+            return s_HvacDroneClip;
         }
 
         public static void PlayClipAtPoint(AudioClip clip, Vector3 position, float volume, float pitch)

@@ -44,3 +44,7 @@ sysinfo.txt
 *.stackdump
 .DS_Store
 Thumbs.db
+
+# Visual scorecard captures
+Assets/Captures/
+Assets/Captures.meta

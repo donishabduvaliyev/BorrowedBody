@@ -57,6 +57,8 @@ namespace BorrowedBody.Editor
             var lampPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabsPossessDir + "/UVLamp.prefab");
             var vacuumPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabsPossessDir + "/VacuumCleaner.prefab");
 
+            var textures = ArchiveTextureGenerator.EnsureAllTextures();
+
             var floorMat = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Mat_Floor_Concrete.mat");
             var wallMat = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Mat_Wall_Slate.mat");
             var accentMat = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Mat_Accent_Amber.mat");
@@ -65,17 +67,23 @@ namespace BorrowedBody.Editor
             var goldKeyMat = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Mat_Gold_Key.mat");
             var uvRevealMat = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Mat_UVReveal_Clue.mat");
 
-            var woodMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Wood.mat", new Color(0.50f, 0.34f, 0.20f), 0.22f, 0.02f);
-            var tileMat = CreateLitMaterial(MaterialsDir + "/Mat_Exit_Tile.mat", new Color(0.76f, 0.78f, 0.74f), 0.55f, 0.05f);
-            var carpetMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Carpet.mat", new Color(0.32f, 0.22f, 0.24f), 0.05f, 0.0f);
-            var doorMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Door.mat", new Color(0.26f, 0.30f, 0.34f), 0.58f, 0.75f);
+            ApplyTexture(floorMat, textures.Concrete, Color.white, new Vector2(6f, 6f), 0.24f);
+            ApplyTexture(wallMat, textures.Plaster, Color.white, new Vector2(4f, 1.5f), 0.14f);
+
+            var woodMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Wood.mat", Color.white, 0.28f, 0.02f);
+            ApplyTexture(woodMat, textures.WoodPlanks, Color.white, new Vector2(2f, 2f), 0.28f);
+            var tileMat = CreateLitMaterial(MaterialsDir + "/Mat_Exit_Tile.mat", Color.white, 0.50f, 0.05f);
+            ApplyTexture(tileMat, textures.ExitTiles, Color.white, new Vector2(2f, 2f), 0.50f);
+            var carpetMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Carpet.mat", Color.white, 0.06f, 0.0f);
+            ApplyTexture(carpetMat, textures.Carpet, Color.white, Vector2.one, 0.06f);
+            var doorMat = CreateLitMaterial(MaterialsDir + "/Mat_Archive_Door.mat", new Color(0.36f, 0.43f, 0.50f), 0.45f, 0.38f);
             var indicatorMat = CreateEmissiveMaterial(MaterialsDir + "/Mat_Lock_Indicator.mat", new Color(0.9f, 0.25f, 0.2f), new Color(0.6f, 0.1f, 0.1f));
 
             BuildArchiveRoomScene(
                 soundBus, accessibility, spiritCamProfile, volumeProfile, panelSettings,
                 spiritPrefab, chairPrefab, fanPrefab, lampPrefab, vacuumPrefab,
                 floorMat, wallMat, accentMat, barrierMat, foamBoxMat, goldKeyMat, uvRevealMat,
-                woodMat, tileMat, carpetMat, doorMat, indicatorMat);
+                woodMat, tileMat, carpetMat, doorMat, indicatorMat, textures);
 
             UpdateBootstrapInitialScene();
             UpdateBuildSettings();
@@ -128,26 +136,30 @@ namespace BorrowedBody.Editor
             Material tileMat,
             Material carpetMat,
             Material doorMat,
-            Material indicatorMat)
+            Material indicatorMat,
+            ArchiveTextureSet textures)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Warm-cool moody Archive lighting
+            // Warm-cool moody Archive lighting derived from BorrowedBodyPalette
             var sunGo = new GameObject("Directional Light");
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(0.95f, 0.92f, 0.86f);
-            sun.intensity = 1.0f;
+            sun.color = BorrowedBodyPalette.KeyLightWarm;
+            sun.intensity = 1.15f;
             sun.shadows = LightShadows.Soft;
-            sunGo.transform.rotation = Quaternion.Euler(46f, -34f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(42f, -36f, 0f);
 
             var exitLightGo = new GameObject("ExitAlcoveLight");
             var exitLight = exitLightGo.AddComponent<Light>();
             exitLight.type = LightType.Point;
-            exitLight.color = new Color(0.95f, 0.98f, 0.82f);
-            exitLight.intensity = 14f;
+            exitLight.color = BorrowedBodyPalette.PendantWarm;
+            exitLight.intensity = 12f;
             exitLight.range = 12f;
-            exitLightGo.transform.position = new Vector3(0f, 3.5f, 15.5f);
+            exitLight.shadows = LightShadows.None;
+            exitLightGo.transform.position = new Vector3(0f, 3.6f, 15.8f);
+
+            ArchiveSceneryBuilder.ConfigureAtmosphereAndVolume(volumeProfile);
 
             var volumeGo = new GameObject("Global Volume");
             var volume = volumeGo.AddComponent<Volume>();
@@ -213,11 +225,13 @@ namespace BorrowedBody.Editor
             // Enclosed alcove with solid North/East walls, ThinBarrier West grate raised 0.75m (floor slit!) & South side intake window for Fan alt solution
             CreateTaggedBox("KeyAlcove_North", env.transform, new Vector3(9.5f, 1.5f, 3.8f), new Vector3(6.4f, 3.0f, 0.4f), wallMat, PhysicsLayers.Walkable, SurfaceType.Concrete);
             // West ThinBarrier grate with 0.75m slit beneath for key extraction (Vacuum OR Fan!)
-            CreateTaggedBox("KeyAlcove_WestGrate", env.transform, new Vector3(6.4f, 1.88f, 1.0f), new Vector3(0.2f, 2.25f, 5.4f), barrierMat, PhysicsLayers.ThinBarrier, SurfaceType.Metal);
+            var westGrate = CreateTaggedBox("KeyAlcove_WestGrate", env.transform, new Vector3(6.4f, 1.88f, 1.0f), new Vector3(0.2f, 2.25f, 5.4f), barrierMat, PhysicsLayers.ThinBarrier, SurfaceType.Metal);
+            westGrate.GetComponent<MeshRenderer>().enabled = false;
             CreateTaggedBox("KeyAlcove_SlitStop_Left", env.transform, new Vector3(6.4f, 0.375f, 3.1f), new Vector3(0.3f, 0.75f, 1.2f), doorMat, PhysicsLayers.Walkable, SurfaceType.Metal);
             CreateTaggedBox("KeyAlcove_SlitStop_Right", env.transform, new Vector3(6.4f, 0.375f, -1.1f), new Vector3(0.3f, 0.75f, 1.2f), doorMat, PhysicsLayers.Walkable, SurfaceType.Metal);
             // South side grate raised 0.75m so Fan can also blow the key straight out the West slit!
-            CreateTaggedBox("KeyAlcove_SouthGrate", env.transform, new Vector3(9.5f, 1.88f, -1.8f), new Vector3(6.2f, 2.25f, 0.2f), barrierMat, PhysicsLayers.ThinBarrier, SurfaceType.Metal);
+            var southGrate = CreateTaggedBox("KeyAlcove_SouthGrate", env.transform, new Vector3(9.5f, 1.88f, -1.8f), new Vector3(6.2f, 2.25f, 0.2f), barrierMat, PhysicsLayers.ThinBarrier, SurfaceType.Metal);
+            southGrate.GetComponent<MeshRenderer>().enabled = false;
 
             // Golden Archive Key inside the alcove
             var key = CreateTaggedBox("ArchiveKey", env.transform, new Vector3(8.5f, 0.30f, 1.0f), new Vector3(0.45f, 0.32f, 0.65f), goldKeyMat, PhysicsLayers.DynamicProp, SurfaceType.Metal);
@@ -418,6 +432,8 @@ namespace BorrowedBody.Editor
             dbgSo.FindProperty("possessionManager").objectReferenceValue = manager;
             dbgSo.ApplyModifiedPropertiesWithoutUndo();
 
+            ArchiveSceneryBuilder.BuildArchiveScenery(env.transform, textures);
+
             EditorSceneManager.SaveScene(scene, Phase4ScenePath);
         }
 
@@ -506,13 +522,27 @@ namespace BorrowedBody.Editor
             }
         }
 
+        private static void ApplyTexture(Material mat, Texture2D tex, Color tint, Vector2 tiling, float smoothness)
+        {
+            if (mat == null)
+                return;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (tex != null && mat.HasProperty("_BaseMap"))
+            {
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetTextureScale("_BaseMap", tiling);
+            }
+            EditorUtility.SetDirty(mat);
+        }
+
         private static GameObject CreateTaggedBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, SurfaceType surface)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.layer = layer;
             go.transform.SetParent(parent, false);
-            go.transform.position = pos;
+            go.transform.localPosition = pos;
             go.transform.localScale = scale;
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             go.AddComponent<SurfaceTag>().SetSurface(surface);

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb54f761f4df949c7a04f087778e329f, type: 3}
+  m_Name: TrolleyConfig
+  m_EditorClassIdentifier: BorrowedBody.Objects::BorrowedBody.Objects.TrolleyConfig
+  mass: 35
+  moveSpeed: 4.6
+  accelGain: 12
+  maxHorizontalAccel: 26
+  turnSpeedDeg: 95
+  linearDamping: 2.2
+  lockedLinearDamping: 18
+  angularDamping: 5
+  centerOfMassOffset: {x: 0, y: -0.22, z: 0}
+  uprightKp: 48
+  uprightKd: 10
+  maxUprightTorque: 50
+  maxCargoMass: 60
+  cargoFollowGain: 14
+  maxCargoFollowAccel: 18
+  dumpTiltAngleDeg: 38
+  dumpDurationSeconds: 0.85
+  dumpLaunchSpeed: 4.2
+  maxSafeTiltDeg: 45

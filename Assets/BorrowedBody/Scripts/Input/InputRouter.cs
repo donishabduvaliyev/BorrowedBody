@@ -30,6 +30,7 @@ namespace BorrowedBody.Input
         private InputAction _spiritPossess;
         private InputAction _spiritDash;
         private InputAction _spiritReset;
+        private InputAction _spiritPause;
 
         private InputAction _possessedMove;
         private InputAction _possessedLook;
@@ -40,6 +41,7 @@ namespace BorrowedBody.Input
         private InputAction _possessedSecondary;
         private InputAction _possessedSelfRight;
         private InputAction _possessedReset;
+        private InputAction _possessedPause;
 
         private InputAction _transitionLook;
         private InputAction _uiCancel;
@@ -74,6 +76,7 @@ namespace BorrowedBody.Input
         public event Action PrimaryActionPressed;
         public event Action SecondaryActionPressed;
         public event Action SelfRightPressed;
+        public event Action PausePressed;
         public event Action CancelPressed;
         public event Action<InputMode> ModeChanged;
 
@@ -188,6 +191,7 @@ namespace BorrowedBody.Input
             _spiritPossess = _spiritMap.FindAction("Possess", true);
             _spiritDash = _spiritMap.FindAction("Dash", true);
             _spiritReset = _spiritMap.FindAction("ResetRoom", true);
+            _spiritPause = _spiritMap.FindAction("Pause", false);
 
             _possessedMove = _possessedMap.FindAction("Move", true);
             _possessedLook = _possessedMap.FindAction("Look", true);
@@ -198,6 +202,7 @@ namespace BorrowedBody.Input
             _possessedSecondary = _possessedMap.FindAction("SecondaryAction", true);
             _possessedSelfRight = _possessedMap.FindAction("SelfRight", true);
             _possessedReset = _possessedMap.FindAction("ResetRoom", true);
+            _possessedPause = _possessedMap.FindAction("Pause", false);
 
             _transitionLook = _transitionLookMap != null ? _transitionLookMap.FindAction("Look", false) : null;
             _uiCancel = _uiMap.FindAction("Cancel", true);
@@ -209,11 +214,13 @@ namespace BorrowedBody.Input
         {
             _spiritPossess.performed += OnSpiritPossess;
             _spiritDash.performed += OnSpiritDash;
+            if (_spiritPause != null) _spiritPause.performed += OnPause;
             _possessedHop.performed += OnPossessedHop;
             _possessedRelease.performed += OnPossessedRelease;
             _possessedPrimary.performed += OnPossessedPrimary;
             _possessedSecondary.performed += OnPossessedSecondary;
             _possessedSelfRight.performed += OnPossessedSelfRight;
+            if (_possessedPause != null) _possessedPause.performed += OnPause;
             _uiCancel.performed += OnUiCancel;
         }
 
@@ -221,16 +228,19 @@ namespace BorrowedBody.Input
         {
             if (_spiritPossess != null) _spiritPossess.performed -= OnSpiritPossess;
             if (_spiritDash != null) _spiritDash.performed -= OnSpiritDash;
+            if (_spiritPause != null) _spiritPause.performed -= OnPause;
             if (_possessedHop != null) _possessedHop.performed -= OnPossessedHop;
             if (_possessedRelease != null) _possessedRelease.performed -= OnPossessedRelease;
             if (_possessedPrimary != null) _possessedPrimary.performed -= OnPossessedPrimary;
             if (_possessedSecondary != null) _possessedSecondary.performed -= OnPossessedSecondary;
             if (_possessedSelfRight != null) _possessedSelfRight.performed -= OnPossessedSelfRight;
+            if (_possessedPause != null) _possessedPause.performed -= OnPause;
             if (_uiCancel != null) _uiCancel.performed -= OnUiCancel;
         }
 
         private void OnSpiritPossess(InputAction.CallbackContext _) => PossessPressed?.Invoke();
         private void OnSpiritDash(InputAction.CallbackContext _) => DashPressed?.Invoke();
+        private void OnPause(InputAction.CallbackContext _) => PausePressed?.Invoke();
         private void OnPossessedHop(InputAction.CallbackContext _)
         {
             if (IsResonanceHeld)
@@ -325,6 +335,10 @@ namespace BorrowedBody.Input
             sReset.AddBinding("<Keyboard>/r");
             sReset.AddBinding("<Gamepad>/select");
 
+            InputAction sPause = spirit.AddAction("Pause", InputActionType.Button);
+            sPause.AddBinding("<Keyboard>/escape");
+            sPause.AddBinding("<Gamepad>/start");
+
             asset.AddActionMap(spirit);
 
             // Possessed map
@@ -359,6 +373,10 @@ namespace BorrowedBody.Input
             InputAction pReset = possessed.AddAction("ResetRoom", InputActionType.Button);
             pReset.AddBinding("<Keyboard>/r");
             pReset.AddBinding("<Gamepad>/select");
+
+            InputAction pPause = possessed.AddAction("Pause", InputActionType.Button);
+            pPause.AddBinding("<Keyboard>/escape");
+            pPause.AddBinding("<Gamepad>/start");
 
             asset.AddActionMap(possessed);
 

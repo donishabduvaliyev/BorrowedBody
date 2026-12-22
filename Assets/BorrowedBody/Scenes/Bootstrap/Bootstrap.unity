@@ -177,8 +177,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BorrowedBody.Core::BorrowedBody.Core.GameBootstrapper
   sceneFlowManager: {fileID: 438674819}
-  initialWorldSceneName: MaintenanceWing_VerticalSlice
+  initialWorldSceneName: R00_GrandLobby
+  initialSpawnId: Lobby_Awakening
   autoLoadInitialScene: 1
+  enableDiskPersistence: 1
+  saveSlotName: save_slot_0
 --- !u!4 &438674821
 Transform:
   m_ObjectHideFlags: 0

@@ -30,6 +30,17 @@ Env_Workbench.prefab
 | `Env_WallClock.prefab` | `Default` (no collider) | Vintage utility wall clock |
 | `Env_ToolboxProp.prefab` | `DynamicProp`, `Rigidbody (4 kg)`, `ContinuousDynamic`, `ResettableProp` | Poly Haven Metal Toolbox |
 | `Puz_MainFuseCartridge.prefab` | `DynamicProp`, `Rigidbody (1 kg)`, `ContinuousDynamic`, `ResettableProp ("main_fuse")` | Custom high-contrast ceramic/brass power fuse |
+| `Env_LobbyReceptionDesk.prefab` | `Walkable`, `BoxCollider`, `SurfaceType.Wood` | Vintage municipal reception desk |
+| `Env_LobbyMailCubbies.prefab` | `Walkable`, `BoxCollider`, `SurfaceType.Wood` | Brass apartment pigeonhole mailbox unit |
+| `Env_LobbyBench.prefab` | `Walkable`, `BoxCollider`, `SurfaceType.Wood` | Turned-wood lobby waiting bench |
+| `Env_LobbyElevatorFacade.prefab` | `Walkable`, `BoxCollider`, `SurfaceType.Metal` | Period cage/brass elevator portal frame |
+| `Env_LobbyParlorPalm.prefab` | `Default` (no collider) | Potted dusty lobby parlor palm |
+| `Env_LobbyMovingStack.prefab` | `Walkable`, `BoxCollider`, `SurfaceType.Wood` | Stacked moving crates / archive cartons |
+| `Env_LobbyDoorStopper.prefab` | `DynamicProp`, `SimpleBreakableStopper` | Breakable wooden door wedge stopper (`Prefabs/Puzzles/`) |
+| `Electromagnet.prefab` | `DynamicProp`, `PossessableObject`, `MagnetController`, `Rigidbody` | Industrial horseshoe/coil electromagnet body |
+| `UtilityTrolley.prefab` | `DynamicProp`, `PossessableObject`, `TrolleyController`, `Rigidbody` | Wheeled brass/steel service utility trolley |
+
+> **Milestone F Audit Note:** All prototype prefabs preserve strict `Root/Visuals` separation so future production FBX swaps require zero gameplay/physics rewrites. Zero unvetted external marketplace assets were imported into the repository.
 
 ---
 

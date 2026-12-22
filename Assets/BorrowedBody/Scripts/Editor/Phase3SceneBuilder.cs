@@ -190,7 +190,7 @@ namespace BorrowedBody.Editor
             spot.intensity = 18f;
             spot.range = config.wideRange;
             spot.spotAngle = config.wideHalfAngleDeg * 2f;
-            spot.shadows = LightShadows.Soft;
+            spot.shadows = LightShadows.None;
             spot.enabled = false;
 
             var anchor = new GameObject("CameraAnchor").transform;

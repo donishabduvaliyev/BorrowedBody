@@ -50,6 +50,7 @@ namespace BorrowedBody.Possession
         private bool? _overridePrimaryHeld;
         private bool? _overrideSecondaryHeld;
         private bool _isDestroying;
+        private SceneFlowManager _subscribedSceneFlow;
 
         public PossessionState CurrentState => _state;
         public PossessableObject ActiveObject => _activeObject;
@@ -104,6 +105,12 @@ namespace BorrowedBody.Possession
                 inputRouter.SecondaryActionPressed += HandleSecondaryActionInput;
                 inputRouter.SelfRightPressed += HandleSelfRightInput;
             }
+
+            if (GameBootstrapper.Instance != null && GameBootstrapper.Instance.SceneFlow != null)
+            {
+                _subscribedSceneFlow = GameBootstrapper.Instance.SceneFlow;
+                _subscribedSceneFlow.WorldSceneUnloading += HandleWorldSceneUnloading;
+            }
         }
 
         private void Start()
@@ -121,6 +128,12 @@ namespace BorrowedBody.Possession
                 inputRouter.PrimaryActionPressed -= HandlePrimaryActionInput;
                 inputRouter.SecondaryActionPressed -= HandleSecondaryActionInput;
                 inputRouter.SelfRightPressed -= HandleSelfRightInput;
+            }
+
+            if (_subscribedSceneFlow != null)
+            {
+                _subscribedSceneFlow.WorldSceneUnloading -= HandleWorldSceneUnloading;
+                _subscribedSceneFlow = null;
             }
         }
 
@@ -432,6 +445,49 @@ namespace BorrowedBody.Possession
             EnterSpiritStateImmediate();
             if (sourceForExit != null)
                 ObjectReleased?.Invoke(sourceForExit);
+        }
+
+        /// <summary>
+        /// Deterministic teardown hook invoked right before this object's world scene unloads.
+        /// Releases reservations and input ownership without touching Spirit Rigidbodies or FSM rules.
+        /// </summary>
+        public void PrepareForSceneUnload()
+        {
+            TransitionsLocked = true;
+
+            if (_pendingTarget != null)
+            {
+                _pendingTarget.ReleaseReservation(this);
+                _pendingTarget = null;
+            }
+
+            if (_activeObject != null && _activeObject.Controller != null)
+            {
+                _activeObject.Controller.HandleActionHoldState(false, false);
+                _activeObject.Controller.OnReleased();
+            }
+
+            if (_originObject != null)
+                _originObject.ReleaseReservation(this);
+
+            _activeObject = null;
+            _originObject = null;
+            _recentlyReleasedObject = null;
+            _recentlyReleasedUntilTime = 0f;
+            _overrideMoveInput = null;
+            _overridePrimaryHeld = null;
+            _overrideSecondaryHeld = null;
+            _overrideResonanceActive = null;
+
+            targetSelector?.ClearHighlights();
+            DeactivateTransitionProxy();
+            inputRouter?.SetMode(InputMode.Locked);
+        }
+
+        private void HandleWorldSceneUnloading(string unloadingSceneName)
+        {
+            if (unloadingSceneName == gameObject.scene.name)
+                PrepareForSceneUnload();
         }
 
         private void TickEnteringTransition(float dt)

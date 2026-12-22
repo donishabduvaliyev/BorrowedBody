@@ -9,8 +9,59 @@ EditorBuildSettings:
     path: Assets/BorrowedBody/Scenes/Bootstrap/Bootstrap.unity
     guid: 94df0d7578cf04c54b7af7adb8d167fb
   - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Hub/R00_GrandLobby.unity
+    guid: 7ac1e64de3e87405e92cdcc714435fd4
+  - enabled: 1
     path: Assets/BorrowedBody/Scenes/Regions/MaintenanceWing_VerticalSlice.unity
     guid: cc90b1cefd1b84568be5fecdff7548d2
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/M02_ServicePassage.unity
+    guid: ec72ee49837424326b533effcbb63164
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/M03_SumpPumpRoom.unity
+    guid: 34287a8d6680d4492be7ae9bdbb32343
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/O01_TestingBay.unity
+    guid: 48325155c19f14844bdd8db0c6e28a27
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/O02_LostAndFoundVault.unity
+    guid: c0c537f0c39f84a578952300f9c59d66
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/L01_ResidentialHallway.unity
+    guid: e107365093be24bb48eb56db94fd0c81
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/L02_Apartment204.unity
+    guid: 40b307378f5544cc39e792ee35e58e19
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/L03_HousekeepingSuite.unity
+    guid: b10080d3ed93d4048b2dd95bd6736c98
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/L04_Conservatory.unity
+    guid: 668c27de1d1dc41abacd3ebaa32007bc
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/A01_CatalogHall.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/A02_RestrictedVault.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/A03_AtticOffice.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/Regions/O03_FreightSortingLoft.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/TestScenes/Proto_P1_WindTurbine.unity
+    guid: b3ef613b024db4bbfa31af5d8750a293
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/TestScenes/Proto_P2_MagnetAndRails.unity
+    guid: 1abeed26350dc49edb0f8d1be2ea5101
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/TestScenes/Proto_P3_TrolleyCargo.unity
+    guid: 317f6d5054b344bac99932b55a7177f0
+  - enabled: 1
+    path: Assets/BorrowedBody/Scenes/TestScenes/Proto_P4_LightBounceAndMirror.unity
+    guid: 2ef1ec662d1ab4acc9dee4cc6d15fe3d
   - enabled: 1
     path: Assets/BorrowedBody/Scenes/TestScenes/Phase4_PuzzleRoom_Archive.unity
     guid: 2107441a403034e15bf68837c0fef559

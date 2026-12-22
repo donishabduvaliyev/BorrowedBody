@@ -38,6 +38,8 @@ namespace BorrowedBody.CameraRig
         public CinemachineCamera VirtualCamera => cinemachineCamera;
         public CinemachineOrbitalFollow OrbitalFollow => orbitalFollow;
         public CinemachineDeoccluder Deoccluder => deoccluder;
+        public AccessibilitySettings AccessibilitySettings => accessibilitySettings;
+        public void SetAccessibilitySettings(AccessibilitySettings settings) => accessibilitySettings = settings;
         public float Yaw => _yaw;
         public float Pitch => _pitch;
 

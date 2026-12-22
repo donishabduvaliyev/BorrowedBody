@@ -52,6 +52,8 @@ namespace BorrowedBody.UI
                 roomResetController = FindAnyObjectByType<RoomResetController>();
             if (exitGoalTrigger == null)
                 exitGoalTrigger = FindAnyObjectByType<RoomExitGoalTrigger>();
+            if (GetComponent<PauseMenuController>() == null)
+                gameObject.AddComponent<PauseMenuController>();
         }
 
         private void OnEnable()
@@ -393,7 +395,7 @@ namespace BorrowedBody.UI
                 string hint = possessionManager.ActiveObject.Controller != null
                     ? possessionManager.ActiveObject.Controller.ControlsHint
                     : "WASD Move  |  LMB Primary  |  F Secondary";
-                _controlsLabel.text = $"{hint}  |  RMB+E Hop  |  Q Release  |  F3 Debug";
+                _controlsLabel.text = $"{hint}  |  RMB+E Hop  |  Q Release  |  Esc Pause  |  F3 Debug";
             }
             else if (possessionManager.IsTransitioning)
             {
@@ -405,7 +407,7 @@ namespace BorrowedBody.UI
             {
                 _bodyBadgeLabel.text = "BODY: SPIRIT";
                 _bodyBadgeLabel.style.color = new Color(0.45f, 0.92f, 1f, 1f);
-                _controlsLabel.text = "WASD Hover  |  Mouse Orbit  |  Space Dash  |  Hold RMB Resonance  |  E Possess  |  F3 Debug";
+                _controlsLabel.text = "WASD Hover  |  Mouse Orbit  |  Space Dash  |  Hold RMB Resonance  |  E Possess  |  Esc Pause  |  F3 Debug";
             }
         }
 

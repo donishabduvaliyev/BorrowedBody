@@ -304,6 +304,72 @@ namespace BorrowedBody.Editor
             var goalTrigger = goalGo.AddComponent<RoomExitGoalTrigger>();
             goalTrigger.Configure(bulkheadDoor);
 
+            // Cross-scene Lobby links (non-destructive additions preserving all M01 geometry & puzzles)
+            var spawnFromLobby = new GameObject("Spawn_FromLobby");
+            spawnFromLobby.transform.position = new Vector3(0f, 1.35f, -11.0f);
+            spawnFromLobby.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            spawnFromLobby.AddComponent<SceneSpawnPoint>().Configure("FromLobby", defaultSpawn: true);
+
+            var entryPortalGo = new GameObject("Portal_ToLobby_Entry");
+            entryPortalGo.transform.SetParent(puzzles, false);
+            entryPortalGo.transform.position = new Vector3(0f, 1.5f, -13.0f);
+            var entryPortalCol = entryPortalGo.AddComponent<BoxCollider>();
+            entryPortalCol.isTrigger = true;
+            entryPortalCol.size = new Vector3(4.6f, 3.0f, 1.0f);
+            entryPortalGo.AddComponent<ScenePortalTrigger>().Configure(
+                sceneName: "R00_GrandLobby",
+                spawnId: "FromMaintenance",
+                door: null,
+                stopper: null,
+                graceSeconds: 1.2f,
+                saveOnTransition: true);
+
+            var returnPortalGo = new GameObject("Portal_ToLobby_Return");
+            returnPortalGo.transform.SetParent(puzzles, false);
+            returnPortalGo.transform.position = new Vector3(0f, 1.5f, 17.3f);
+            var returnPortalCol = returnPortalGo.AddComponent<BoxCollider>();
+            returnPortalCol.isTrigger = true;
+            returnPortalCol.size = new Vector3(5.4f, 3.0f, 1.2f);
+            returnPortalGo.AddComponent<ScenePortalTrigger>().Configure(
+                sceneName: "M03_SumpPumpRoom",
+                spawnId: "FromM01",
+                door: bulkheadDoor,
+                stopper: null,
+                graceSeconds: 1.2f,
+                saveOnTransition: true);
+
+            // Return spawns & West-wall side doors to M02 (Alt Route) and O01 (Testing Bay)
+            var spawnFromM03 = new GameObject("Spawn_FromM03");
+            spawnFromM03.transform.position = new Vector3(0f, 1.35f, 14.8f);
+            spawnFromM03.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            spawnFromM03.AddComponent<SceneSpawnPoint>().Configure("FromM03", defaultSpawn: false);
+
+            var spawnFromM02 = new GameObject("Spawn_FromM02");
+            spawnFromM02.transform.position = new Vector3(-9.5f, 1.35f, -4.2f);
+            spawnFromM02.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            spawnFromM02.AddComponent<SceneSpawnPoint>().Configure("FromM02", defaultSpawn: false);
+
+            var portalToM02 = new GameObject("Portal_ToM02");
+            portalToM02.transform.SetParent(puzzles, false);
+            portalToM02.transform.position = new Vector3(-11.4f, 1.5f, -4.2f);
+            var pM02Col = portalToM02.AddComponent<BoxCollider>();
+            pM02Col.isTrigger = true;
+            pM02Col.size = new Vector3(1.1f, 3.0f, 2.4f);
+            portalToM02.AddComponent<ScenePortalTrigger>().Configure("M02_ServicePassage", "FromM01", null, null, 1.2f, true);
+
+            var spawnFromO01 = new GameObject("Spawn_FromO01");
+            spawnFromO01.transform.position = new Vector3(-9.5f, 1.35f, 7.2f);
+            spawnFromO01.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            spawnFromO01.AddComponent<SceneSpawnPoint>().Configure("FromO01", defaultSpawn: false);
+
+            var portalToO01 = new GameObject("Portal_ToO01");
+            portalToO01.transform.SetParent(puzzles, false);
+            portalToO01.transform.position = new Vector3(-11.4f, 1.5f, 7.2f);
+            var pO01Col = portalToO01.AddComponent<BoxCollider>();
+            pO01Col.isTrigger = true;
+            pO01Col.size = new Vector3(1.1f, 3.0f, 2.4f);
+            portalToO01.AddComponent<ScenePortalTrigger>().Configure("O01_TestingBay", "FromM01", null, null, 1.2f, true);
+
             // === BELIEVABLE FURNITURE & STORYTELLING FILLER PROPS (USING SWAPPABLE PREFABS!) ===
             // Zone 1 — Utility Entry Corridor
             PlacePrefab(p.LockerBank, "Corridor_Lockers", decor, new Vector3(-2.62f, 0f, -10.5f), 90f);
@@ -400,11 +466,18 @@ namespace BorrowedBody.Editor
             var ambience = ambGo.AddComponent<MaintenanceAmbienceController>();
             ambience.Configure(breakerPanel.transform, hvacAnchor);
 
+            // Subtle yellow surveyor inspection tags on corridor/boiler pipes (pure decor, zero spoilers)
+            AddDecorBox("SurveyTag_Corridor", decor, new Vector3(1.8f, 4.52f, -8.2f), new Vector3(0.08f, 0.16f, 0.04f), m.HazardAmber);
+            AddDecorBox("SurveyTag_Boiler", decor, new Vector3(-4.2f, 4.52f, 2.2f), new Vector3(0.08f, 0.16f, 0.04f), m.HazardAmber);
+
             // Power progression controller
             var powerGo = new GameObject("MaintenancePowerController");
             var powerCtrl = powerGo.AddComponent<MaintenancePowerController>();
             powerCtrl.Configure(opticalRelay, breakerSocket, hydraulicScale,
                 emergencyLights.ToArray(), boilerLights.ToArray(), workLights.ToArray(), workBulbs.ToArray(), ambience);
+
+            new GameObject("MaintenanceProgressBridge").AddComponent<MaintenanceProgressBridge>()
+                .Configure(powerCtrl, goalTrigger);
 
             // === SPIRIT, CAMERA RIG, POSSESSION, RESET & HUD ===
             var spiritGo = (GameObject)PrefabUtility.InstantiatePrefab(spiritPrefab);
@@ -478,6 +551,9 @@ namespace BorrowedBody.Editor
 
             var resetController = new GameObject("RoomResetController").AddComponent<RoomResetController>();
             resetController.ConfigureReferences(manager, inputRouter);
+
+            new GameObject("SceneEntrySpawnApplier").AddComponent<SceneEntrySpawnApplier>()
+                .Configure(spiritController, proxyGo.transform);
 
             var oobGo = new GameObject("PropOOBRecoveryVolume");
             oobGo.transform.position = new Vector3(0f, -6f, 0f);
@@ -583,29 +659,12 @@ namespace BorrowedBody.Editor
 
         private static void UpdateBootstrapInitialScene()
         {
-            Scene bootstrap = EditorSceneManager.OpenScene(BootstrapScenePath, OpenSceneMode.Single);
-            var boot = Object.FindAnyObjectByType<GameBootstrapper>();
-            if (boot != null)
-            {
-                var so = new SerializedObject(boot);
-                so.FindProperty("initialWorldSceneName").stringValue = "MaintenanceWing_VerticalSlice";
-                so.ApplyModifiedPropertiesWithoutUndo();
-                EditorUtility.SetDirty(boot);
-                EditorSceneManager.SaveScene(bootstrap);
-            }
+            LobbySceneBuilder.UpdateBootstrapAndBuildSettings();
         }
 
         private static void UpdateBuildSettings()
         {
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(BootstrapScenePath, true),
-                new EditorBuildSettingsScene(MaintScenePath, true),
-                new EditorBuildSettingsScene(Phase4ScenePath, true),
-                new EditorBuildSettingsScene(Phase3ScenePath, true),
-                new EditorBuildSettingsScene(Phase2ScenePath, true),
-                new EditorBuildSettingsScene(Phase1ScenePath, true)
-            };
+            LobbySceneBuilder.UpdateBootstrapAndBuildSettings();
         }
 
         private static void AddArchFrame(string name, Transform parent, Vector3 pos, float width, float height, float yaw, MaintenanceMaterialSet m)

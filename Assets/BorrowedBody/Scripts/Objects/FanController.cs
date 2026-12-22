@@ -10,7 +10,7 @@ namespace BorrowedBody.Objects
     /// yaw/pitch aiming, brake toggle, and bounded Newtonian recoil when unbraked.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class FanController : PossessedObjectController
+    public sealed class FanController : PossessedObjectController, IPuzzleReset
     {
         [SerializeField] private FanConfig config;
         [SerializeField] private Transform headPivot;
@@ -22,6 +22,7 @@ namespace BorrowedBody.Objects
         private readonly Collider[] _aeroBuffer = new Collider[32];
         private readonly RaycastHit[] _losBuffer = new RaycastHit[16];
         private readonly HashSet<Rigidbody> _affectedThisTick = new HashSet<Rigidbody>();
+        private readonly HashSet<IWindSensitive> _windSensitiveThisTick = new HashSet<IWindSensitive>();
 
         private Vector2 _pendingMoveInput;
         private bool _windHeld;
@@ -32,6 +33,8 @@ namespace BorrowedBody.Objects
         public override Rigidbody Body => _rb != null ? _rb : (_rb = GetComponent<Rigidbody>());
         public FanConfig Config => config;
         public bool IsBraked { get; private set; } = true;
+        public bool IsWindLatched { get; private set; }
+        public bool IsSolved => false;
         public float CurrentRpm { get; private set; }
         public int LastAffectedBodyCount { get; private set; }
         public Transform NozzleTransform => nozzleOrigin != null ? nozzleOrigin : (headPivot != null ? headPivot : transform);
@@ -61,13 +64,36 @@ namespace BorrowedBody.Objects
         public void SetBraked(bool braked)
         {
             IsBraked = braked;
+            if (!braked)
+                IsWindLatched = false;
             if (_rb != null && config != null)
                 _rb.linearDamping = IsBraked ? config.brakedLinearDamping : config.unbrakedLinearDamping;
+        }
+
+        public void SetWindLatched(bool latched)
+        {
+            IsWindLatched = latched && IsBraked;
+        }
+
+        public void ForceStopWind()
+        {
+            _windHeld = false;
+            IsWindLatched = false;
+            CurrentRpm = 0f;
+            LastAffectedBodyCount = 0;
+        }
+
+        public void CaptureInitialState() { }
+
+        public void ResetToInitialState(bool forceResetSolved = false)
+        {
+            ForceStopWind();
         }
 
         public override void OnPossessed()
         {
             base.OnPossessed();
+            IsWindLatched = false;
             _pendingMoveInput = Vector2.zero;
             _rb?.WakeUp();
         }
@@ -76,6 +102,7 @@ namespace BorrowedBody.Objects
         {
             base.OnReleased();
             _pendingMoveInput = Vector2.zero;
+            IsWindLatched = IsBraked && CurrentRpm >= 0.75f;
             _windHeld = false;
             _selfRightQueued = false;
         }
@@ -128,7 +155,8 @@ namespace BorrowedBody.Objects
 
             ApplyUprightStabilization();
 
-            float rate = _windHeld ? config.rpmRampUpRate : -config.rpmRampDownRate;
+            bool windActive = _windHeld || (IsWindLatched && IsBraked);
+            float rate = windActive ? config.rpmRampUpRate : -config.rpmRampDownRate;
             CurrentRpm = Mathf.Clamp01(CurrentRpm + rate * Time.fixedDeltaTime);
 
             if (IsPossessed)
@@ -190,6 +218,7 @@ namespace BorrowedBody.Objects
                 QueryTriggerInteraction.Ignore);
 
             _affectedThisTick.Clear();
+            _windSensitiveThisTick.Clear();
             int pushed = 0;
 
             for (int i = 0; i < hitCount; i++)
@@ -199,6 +228,30 @@ namespace BorrowedBody.Objects
                     continue;
 
                 Rigidbody targetRb = col.attachedRigidbody;
+
+                IWindSensitive windSensitive = col.GetComponentInParent<IWindSensitive>();
+                if (windSensitive != null && _windSensitiveThisTick.Add(windSensitive))
+                {
+                    Vector3 windTargetPos = windSensitive.WindTargetTransform != null
+                        ? windSensitive.WindTargetTransform.position
+                        : col.bounds.center;
+
+                    if (HasUnoccludedWindPathForCollider(origin, windTargetPos, col, targetRb))
+                    {
+                        float wDist = Vector3.Distance(origin, windTargetPos);
+                        float wForce = AeroZoneMath.ComputeWindForceMagnitude(
+                            wDist,
+                            config.windRange,
+                            CurrentRpm,
+                            EstimateExposedArea(col.bounds),
+                            config.baseWindForce,
+                            config.maxWindForce);
+                        float intensity = Mathf.Clamp01(wForce / Mathf.Max(1f, config.maxWindForce));
+                        if (intensity > 0f)
+                            windSensitive.OnWindExposureTick(Time.fixedDeltaTime, intensity, windDir, origin);
+                    }
+                }
+
                 if (targetRb == null || targetRb == _rb || targetRb.isKinematic)
                     continue;
 
@@ -232,10 +285,17 @@ namespace BorrowedBody.Objects
 
         private bool HasUnoccludedWindPath(Vector3 origin, Vector3 targetCenter, Rigidbody targetRb)
         {
+            return HasUnoccludedWindPathForCollider(origin, targetCenter, null, targetRb);
+        }
+
+        private bool HasUnoccludedWindPathForCollider(Vector3 origin, Vector3 targetCenter, Collider targetCollider, Rigidbody targetRb)
+        {
             Vector3 delta = targetCenter - origin;
             float dist = delta.magnitude;
             if (dist <= 0.05f)
                 return true;
+
+            Transform targetRoot = targetCollider != null ? targetCollider.transform.root : null;
 
             int hits = Physics.RaycastNonAlloc(
                 origin,
@@ -250,7 +310,11 @@ namespace BorrowedBody.Objects
                 Collider c = _losBuffer[i].collider;
                 if (c == null || IsOwnCollider(c))
                     continue;
-                if (c.attachedRigidbody == targetRb)
+                if (targetRb != null && c.attachedRigidbody == targetRb)
+                    continue;
+                if (targetCollider != null && (c == targetCollider || c.transform.IsChildOf(targetCollider.transform) || targetCollider.transform.IsChildOf(c.transform)))
+                    continue;
+                if (targetRoot != null && targetCollider != null && targetCollider.GetComponentInParent<IWindSensitive>() != null && c.GetComponentInParent<IWindSensitive>() == targetCollider.GetComponentInParent<IWindSensitive>())
                     continue;
 
                 return false;

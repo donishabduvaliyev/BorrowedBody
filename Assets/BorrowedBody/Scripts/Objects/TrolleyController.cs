@@ -144,15 +144,28 @@ namespace BorrowedBody.Objects
             if (_dumpTimer > 0f)
                 _dumpTimer = Mathf.Max(0f, _dumpTimer - Time.fixedDeltaTime);
 
-            ApplyUprightStabilization();
+            Vector3 groundUp = SampleGroundNormal();
+            ApplyUprightStabilization(groundUp);
 
             if (IsPossessed && !IsWheelLocked)
-                ApplyMovement();
+                ApplyMovement(groundUp);
 
             StabilizeCargo();
         }
 
-        private void ApplyMovement()
+        private Vector3 SampleGroundNormal()
+        {
+            int mask = (1 << PhysicsLayers.Walkable) | (1 << PhysicsLayers.Default);
+            Vector3 origin = transform.position + Vector3.up * 0.45f;
+            if (Physics.SphereCast(origin, 0.25f, Vector3.down, out RaycastHit hit, 1.0f, mask, QueryTriggerInteraction.Ignore))
+            {
+                if (Vector3.Angle(hit.normal, Vector3.up) <= 28f)
+                    return hit.normal.normalized;
+            }
+            return Vector3.up;
+        }
+
+        private void ApplyMovement(Vector3 groundUp)
         {
             Vector3 fwd = Vector3.ProjectOnPlane(_pendingCamForward, Vector3.up);
             if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
@@ -162,19 +175,28 @@ namespace BorrowedBody.Objects
             right.Normalize();
 
             Vector3 moveDir = fwd * _pendingMoveInput.y + right * _pendingMoveInput.x;
-            if (moveDir.sqrMagnitude > 1f) moveDir.Normalize();
+            float moveMag = moveDir.magnitude;
+            if (moveMag > 1f)
+            {
+                moveDir /= moveMag;
+                moveMag = 1f;
+            }
 
-            Vector3 desiredVel = moveDir * config.moveSpeed;
-            Vector3 horizVel = new Vector3(_rb.linearVelocity.x, 0f, _rb.linearVelocity.z);
-            Vector3 accel = (desiredVel - horizVel) * config.accelGain;
+            Vector3 slopeMoveDir = Vector3.ProjectOnPlane(moveDir, groundUp);
+            if (slopeMoveDir.sqrMagnitude > 1e-4f)
+                slopeMoveDir = slopeMoveDir.normalized * moveMag;
+
+            Vector3 desiredVel = slopeMoveDir * config.moveSpeed;
+            Vector3 velOnPlane = Vector3.ProjectOnPlane(_rb.linearVelocity, groundUp);
+            Vector3 accel = (desiredVel - velOnPlane) * config.accelGain;
             if (accel.sqrMagnitude > config.maxHorizontalAccel * config.maxHorizontalAccel)
                 accel = accel.normalized * config.maxHorizontalAccel;
 
             _rb.AddForce(accel, ForceMode.Acceleration);
 
-            if (moveDir.sqrMagnitude > 0.02f)
+            if (slopeMoveDir.sqrMagnitude > 0.02f)
             {
-                Quaternion targetRot = Quaternion.LookRotation(moveDir, Vector3.up);
+                Quaternion targetRot = Quaternion.LookRotation(slopeMoveDir.normalized, groundUp);
                 _rb.MoveRotation(Quaternion.RotateTowards(_rb.rotation, targetRot, config.turnSpeedDeg * Time.fixedDeltaTime));
             }
         }
@@ -237,9 +259,9 @@ namespace BorrowedBody.Objects
             }
         }
 
-        private void ApplyUprightStabilization()
+        private void ApplyUprightStabilization(Vector3 groundUp)
         {
-            Vector3 errorAxis = Vector3.Cross(transform.up, Vector3.up);
+            Vector3 errorAxis = Vector3.Cross(transform.up, groundUp);
             Vector3 angularHoriz = new Vector3(_rb.angularVelocity.x, 0f, _rb.angularVelocity.z);
             Vector3 torque = (errorAxis * config.uprightKp) - (angularHoriz * config.uprightKd);
             float maxT = config.maxUprightTorque;

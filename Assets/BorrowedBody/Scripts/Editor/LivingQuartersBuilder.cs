@@ -236,7 +236,7 @@ namespace BorrowedBody.Editor
 
             AddSolidBox("Floor_Lower", arch, new Vector3(0f, -0.5f, -1.5f), new Vector3(16.4f, 1f, 11.4f), m.Floor, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Floor_Dock", arch, new Vector3(0f, 0.25f, 5.2f), new Vector3(16.4f, 1f, 4.4f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
-            var ramp = AddSolidBox("L03_LoadingRamp", arch, new Vector3(0f, 0.28f, 1.45f), new Vector3(3.6f, 0.20f, 4.4f), m.Timber, PhysicsLayers.Walkable, SurfaceType.Wood);
+            var ramp = AddSolidBox("L03_LoadingRamp", arch, new Vector3(0f, 0.275f, 0.85f), new Vector3(3.6f, 0.20f, 4.6f), m.Timber, PhysicsLayers.Walkable, SurfaceType.Wood);
             ramp.transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
             AddDecorBox("Ceiling_L03", arch, new Vector3(0f, 4.2f, 0f), new Vector3(16.6f, 0.4f, 14.6f), m.Ceiling);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 2.0f, -7.2f), new Vector3(16.8f, 4.0f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
@@ -246,14 +246,15 @@ namespace BorrowedBody.Editor
 
             var trolley = (GameObject)PrefabUtility.InstantiatePrefab(a.Trolley);
             trolley.name = "UtilityTrolley_L03";
-            trolley.transform.position = new Vector3(0f, 0.06f, -2.5f);
+            trolley.transform.position = new Vector3(0f, 0.06f, -3.0f);
             var vac = (GameObject)PrefabUtility.InstantiatePrefab(a.Vacuum);
             vac.name = "VacuumCleaner_L03";
             vac.transform.position = new Vector3(4.6f, 0.05f, -0.5f);
 
+            // Seat all 3 x 18 kg cast-iron weights inside UtilityTrolley_L03's cargo tray (matches Proto_P3_TrolleyCargo).
             for (int i = 0; i < 3; i++)
             {
-                var w = AddSolidBox($"L03_IronWeight_{i}", puzzles, new Vector3((i - 1) * 1.4f, 0.25f, -0.4f), new Vector3(0.42f, 0.42f, 0.42f), m.Iron, PhysicsLayers.DynamicProp, SurfaceType.Metal);
+                var w = AddSolidBox($"L03_IronWeight_{i}", puzzles, new Vector3((i - 1) * 0.42f, 0.72f, -3.0f), new Vector3(0.36f, 0.36f, 0.36f), m.Iron, PhysicsLayers.DynamicProp, SurfaceType.Metal);
                 var rb = w.AddComponent<Rigidbody>();
                 rb.mass = 18f;
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -264,15 +265,26 @@ namespace BorrowedBody.Editor
             AddDecorBox("L03_LaundryBasket", decor, new Vector3(-6.2f, 0.35f, 0.8f), new Vector3(0.95f, 0.7f, 0.72f), m.Timber);
             AddDecorBox("L03_StainedRag", decor, new Vector3(-6.2f, 0.72f, 0.8f), new Vector3(0.42f, 0.05f, 0.36f), m.RedTool);
 
-            // 45 kg Dumbwaiter Scale Platform
+            // 45 kg Dumbwaiter Scale Platform (visible pad + indicator beacon)
+            var scalePad = AddDecorBox("ScalePad_Visual", decor, new Vector3(0f, 0.78f, 5.2f), new Vector3(3.2f, 0.08f, 3.2f), m.Brass);
+            var scaleLed = AddDecorBox("Scale_LED", decor, new Vector3(0f, 2.0f, 6.85f), new Vector3(0.8f, 0.36f, 0.16f), m.HazardAmber);
             var scaleGo = new GameObject("L03_DumbwaiterScale");
             scaleGo.transform.SetParent(puzzles, false);
             scaleGo.transform.position = new Vector3(0f, 1.35f, 5.2f);
             var sc = scaleGo.AddComponent<BoxCollider>(); sc.isTrigger = true; sc.size = new Vector3(3.4f, 1.4f, 3.4f);
             var dumbwaiterPlate = scaleGo.AddComponent<PressurePlate>();
-            dumbwaiterPlate.Configure(45f, 0.25f, null, null, latch: true, powerGated: false);
+            dumbwaiterPlate.Configure(45f, 0.25f, scalePad.transform, scaleLed.GetComponent<Renderer>(), latch: true, powerGated: false);
             new GameObject("L03_ProgressBridge").AddComponent<ProgressFlagBridge>()
                 .ConfigurePlate(dumbwaiterPlate, WorldProgressFlags.L03DumbwaiterActivated, WorldProgressFlags.ShortcutL03L04);
+
+            // Visible architectural frames/doors for all 3 L03 exits
+            AddDecorBox("DumbwaiterFrame_L", decor, new Vector3(-5.35f, 1.95f, 6.95f), new Vector3(0.24f, 2.5f, 0.28f), m.Steel);
+            AddDecorBox("DumbwaiterFrame_R", decor, new Vector3(-3.05f, 1.95f, 6.95f), new Vector3(0.24f, 2.5f, 0.28f), m.Steel);
+            AddDecorBox("DumbwaiterFrame_Header", decor, new Vector3(-4.2f, 3.2f, 6.95f), new Vector3(2.54f, 0.24f, 0.30f), m.Brass);
+            AddDecorBox("Door_L03_ToL01", decor, new Vector3(6.6f, 1.35f, -6.95f), new Vector3(1.8f, 2.7f, 0.18f), m.Olive);
+            AddDecorBox("ChuteFrame_L03_L", decor, new Vector3(-7.75f, 1.35f, -6.95f), new Vector3(0.24f, 2.7f, 0.28f), m.Steel);
+            AddDecorBox("ChuteFrame_L03_R", decor, new Vector3(-5.45f, 1.35f, -6.95f), new Vector3(0.24f, 2.7f, 0.28f), m.Steel);
+            AddDecorBox("ChuteFrame_L03_Header", decor, new Vector3(-6.6f, 2.7f, -6.95f), new Vector3(2.54f, 0.24f, 0.30f), m.Brass);
 
             AddPointLight("L03_Light", decor, new Vector3(0f, 3.6f, 0f), BorrowedBodyPalette.PendantWarm, 20f, 18f);
 
@@ -319,7 +331,6 @@ namespace BorrowedBody.Editor
             var mirrorFace = new GameObject("MirrorFace").transform;
             mirrorFace.SetParent(mirrorGo.transform, false);
             mirrorFace.localPosition = new Vector3(0f, 0.1f, 0.2f);
-            mirrorFace.forward = new Vector3(-0.32f, 0.72f, 0.62f).normalized;
             var mirror = mirrorGo.AddComponent<MirrorPedestal>();
             mirror.Configure(mirrorFace, 35f);
 
@@ -329,7 +340,14 @@ namespace BorrowedBody.Editor
             var receptor = new GameObject("L04_ThermalReceptor").transform;
             receptor.SetParent(puzzles, false);
             receptor.position = new Vector3(-4.2f, 1.4f, 6.8f);
+            Vector3 idealNormal = ((skyOrigin.position - mirror.MirrorCenter).normalized + (receptor.position - mirror.MirrorCenter).normalized).normalized;
+            mirrorFace.forward = Quaternion.Euler(0f, 28f, 0f) * idealNormal;
             var receptorLed = AddDecorBox("ReceptorLED", receptor, Vector3.zero, new Vector3(0.9f, 0.9f, 0.35f), m.HazardAmber);
+
+            // Visible door frames for L04 exits
+            AddDecorBox("Door_L04_ToL01", decor, new Vector3(0f, 1.5f, -8.95f), new Vector3(2.4f, 3.0f, 0.20f), m.Iron);
+            AddDecorBox("Door_L04_ToL03", decor, new Vector3(-8.2f, 1.5f, -8.95f), new Vector3(2.0f, 3.0f, 0.20f), m.Olive);
+            AddDecorBox("Door_L04_ToLobbyShortcut", decor, new Vector3(-10.95f, 1.5f, 4.8f), new Vector3(0.20f, 3.0f, 2.2f), m.Brass);
 
             var primaryBeam = AddDecorPrim("PrimaryBeam", puzzles, PrimitiveType.Cylinder, m.HazardAmber);
             var reflectedBeam = AddDecorPrim("ReflectedBeam", puzzles, PrimitiveType.Cylinder, m.WarmBulb);

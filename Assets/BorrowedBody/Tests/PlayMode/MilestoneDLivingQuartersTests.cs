@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using BorrowedBody.Core;
+using BorrowedBody.Objects;
 using BorrowedBody.Player;
 using BorrowedBody.Puzzles;
 using NUnit.Framework;
@@ -146,6 +147,36 @@ namespace BorrowedBody.Tests.PlayMode
             Assert.IsTrue(portal.IsUnlocked);
             Assert.IsTrue(GameBootstrapper.Instance.Progress.HasFlag(WorldProgressFlags.L03DumbwaiterActivated));
             Assert.IsTrue(GameBootstrapper.Instance.Progress.HasShortcut(WorldProgressFlags.ShortcutL03L04));
+        }
+
+        [UnityTest]
+        public IEnumerator L03_HousekeepingSuite_RealTrolleyDriveUpRamp_LatchesDumbwaiterScale()
+        {
+            yield return BootAndLoad("L03_HousekeepingSuite", "FromM02Chute");
+            var trolley = GameObject.Find("UtilityTrolley_L03")?.GetComponent<TrolleyController>();
+            var plate = GameObject.Find("L03_DumbwaiterScale")?.GetComponent<PressurePlate>();
+            var portal = GameObject.Find("Portal_ToL04_Dumbwaiter")?.GetComponent<ScenePortalTrigger>();
+            Assert.IsNotNull(trolley);
+            Assert.IsNotNull(plate);
+            Assert.IsNotNull(portal);
+            Assert.IsFalse(portal.IsUnlocked);
+
+            // Allow pre-loaded 18 kg weights to settle onto UtilityTrolley_L03's tray.
+            for (int i = 0; i < 25; i++)
+                yield return new WaitForFixedUpdate();
+
+            trolley.OnPossessed();
+            int maxSteps = 220;
+            for (int i = 0; i < maxSteps && !plate.IsPressed; i++)
+            {
+                trolley.HandleMove(Vector2.up, Vector3.forward, Vector3.right);
+                yield return new WaitForFixedUpdate();
+            }
+            trolley.HandleMove(Vector2.zero, Vector3.forward, Vector3.right);
+
+            Assert.IsTrue(plate.IsPressed,
+                $"UtilityTrolley_L03 must climb L03_LoadingRamp and latch 45 kg dumbwaiter scale (pos={trolley.transform.position}, cargoMass={trolley.TotalCargoMass}, plateMass={plate.TotalMass}).");
+            Assert.IsTrue(portal.IsUnlocked, "Portal_ToL04_Dumbwaiter must unlock after driving trolley onto scale.");
         }
 
         [UnityTest]

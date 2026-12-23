@@ -138,11 +138,17 @@ namespace BorrowedBody.Editor
             var scRb = stepCart.AddComponent<Rigidbody>(); scRb.mass = 30f; scRb.linearDamping = 2.0f;
             stepCart.AddComponent<ResettableProp>().Configure("a01_step_cart", false, -3f);
 
+            var catwalkPad = AddDecorBox("CatwalkPlate_Visual", decor, new Vector3(8.5f, 0.04f, 5.2f), new Vector3(2.8f, 0.08f, 2.8f), m.Brass);
+            var catwalkLed = AddDecorBox("CatwalkPlate_LED", decor, new Vector3(8.5f, 2.2f, 7.9f), new Vector3(0.8f, 0.36f, 0.16f), m.HazardAmber);
+            AddDecorBox("DoorFrame_A01_ToA02_L", decor, new Vector3(7.05f, 1.5f, 7.95f), new Vector3(0.24f, 3.0f, 0.28f), m.Steel);
+            AddDecorBox("DoorFrame_A01_ToA02_R", decor, new Vector3(9.95f, 1.5f, 7.95f), new Vector3(0.24f, 3.0f, 0.28f), m.Steel);
+            AddDecorBox("DoorFrame_A01_ToA02_Header", decor, new Vector3(8.5f, 3.0f, 7.95f), new Vector3(3.14f, 0.24f, 0.30f), m.Brass);
+
             var bridgePlateGo = new GameObject("A01_CatwalkBridgePlate");
             bridgePlateGo.transform.SetParent(puzzles, false); bridgePlateGo.transform.position = new Vector3(8.5f, 0.65f, 5.2f);
             var bpCol = bridgePlateGo.AddComponent<BoxCollider>(); bpCol.isTrigger = true; bpCol.size = new Vector3(3.0f, 1.4f, 3.0f);
             var bridgePlate = bridgePlateGo.AddComponent<PressurePlate>();
-            bridgePlate.Configure(25f, 0.25f, null, null, latch: true, powerGated: false);
+            bridgePlate.Configure(25f, 0.25f, catwalkPad.transform, catwalkLed.GetComponent<Renderer>(), latch: true, powerGated: false);
             new GameObject("A01_ProgressBridge").AddComponent<ProgressFlagBridge>()
                 .ConfigurePlate(bridgePlate, WorldProgressFlags.A01CatwalkBridged);
 
@@ -171,9 +177,11 @@ namespace BorrowedBody.Editor
             var m = a.Maint;
             Scene scene = CreateScene(a, BorrowedBodyPalette.WindowCool, 0.72f, out InputRouter router, out Transform arch, out Transform decor, out Transform puzzles);
 
-            // Ground Floor (0.0m) & Mezzanine (+3.2m) framing central open atrium
+            // Ground Floor (0.0m) & Mezzanine (+3.2m) framing central open atrium + walkable Mezzanine Ramp
             AddSolidBox("Floor_Ground", arch, new Vector3(0f, -0.5f, 0f), new Vector3(18.4f, 1f, 16.4f), m.Floor, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Floor_Mezzanine_W", arch, new Vector3(-6.0f, 3.1f, 0f), new Vector3(6.2f, 0.25f, 16.0f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
+            var mezzRamp = AddSolidBox("A02_MezzanineRamp", arch, new Vector3(-2.2f, 1.55f, -1.5f), new Vector3(1.4f, 0.22f, 8.6f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
+            mezzRamp.transform.localRotation = Quaternion.Euler(-21f, 0f, 0f);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 3.6f, -8.2f), new Vector3(18.8f, 7.2f, 0.4f), m.Wall, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_N", arch, new Vector3(0f, 3.6f, 8.2f), new Vector3(18.8f, 7.2f, 0.4f), m.Wall, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_W", arch, new Vector3(-9.2f, 3.6f, 0f), new Vector3(0.4f, 7.2f, 16.8f), m.Wall, PhysicsLayers.Walkable, SurfaceType.Concrete);
@@ -193,10 +201,12 @@ namespace BorrowedBody.Editor
 
             // Ground Floor: Vacuum + Intake Socket + Magnet Vault Gate + Trolley + Twin Ballast Weights
             var vac = (GameObject)PrefabUtility.InstantiatePrefab(a.Vacuum); vac.name = "VacuumCleaner_A02"; vac.transform.position = new Vector3(0.8f, 0.05f, -1.5f);
+            AddDecorBox("IntakeFunnel_Visual", decor, new Vector3(3.8f, 0.55f, 5.2f), new Vector3(0.95f, 1.1f, 0.95f), m.Brass);
+            var intakeLed = AddDecorBox("Intake_LED", decor, new Vector3(3.8f, 1.85f, 5.2f), new Vector3(0.45f, 0.30f, 0.45f), m.HazardAmber);
             var intakeGo = new GameObject("A02_PneumaticIntake"); intakeGo.transform.SetParent(puzzles, false); intakeGo.transform.position = new Vector3(3.8f, 0.9f, 5.2f);
             var inCol = intakeGo.AddComponent<BoxCollider>(); inCol.isTrigger = true; inCol.size = new Vector3(2.4f, 2.0f, 2.4f);
             var intakeSocket = intakeGo.AddComponent<KeySocket>();
-            intakeSocket.Configure("pneumatic_slug", intakeGo.transform, null);
+            intakeSocket.Configure("pneumatic_slug", intakeGo.transform, intakeLed.GetComponent<Renderer>());
 
             var vaultGate = AddSolidBox("A02_VaultGateRail", puzzles, new Vector3(3.2f, 1.4f, 0.5f), new Vector3(0.35f, 2.8f, 3.6f), m.Iron, PhysicsLayers.Default, SurfaceType.Metal);
             vaultGate.AddComponent<Rigidbody>().isKinematic = true;
@@ -205,17 +215,24 @@ namespace BorrowedBody.Editor
             var mag = (GameObject)PrefabUtility.InstantiatePrefab(a.Magnet); mag.name = "Electromagnet_A02"; mag.transform.position = new Vector3(1.2f, 0.05f, -4.8f);
             var trol = (GameObject)PrefabUtility.InstantiatePrefab(a.Trolley); trol.name = "UtilityTrolley_A02"; trol.transform.position = new Vector3(6.2f, 0.06f, -4.2f);
 
+            // Seat both 22 kg ballast weights inside UtilityTrolley_A02's cargo tray.
             for (int i = 0; i < 2; i++)
             {
-                var bw = AddSolidBox($"A02_Ballast_{i}", puzzles, new Vector3(5.6f + i * 1.1f, 0.25f, -1.6f), new Vector3(0.45f, 0.45f, 0.45f), m.Brass, PhysicsLayers.DynamicProp, SurfaceType.Metal);
+                var bw = AddSolidBox($"A02_Ballast_{i}", puzzles, new Vector3(6.2f + (i == 0 ? -0.35f : 0.35f), 0.72f, -4.2f), new Vector3(0.38f, 0.38f, 0.38f), m.Brass, PhysicsLayers.DynamicProp, SurfaceType.Metal);
                 bw.AddComponent<Rigidbody>().mass = 22f;
                 bw.AddComponent<ResettableProp>().Configure($"a02_ballast_{i}", false, -3f);
             }
 
+            var ballastPad = AddDecorBox("BallastPlate_Visual", decor, new Vector3(6.2f, 0.04f, 5.2f), new Vector3(2.8f, 0.08f, 2.8f), m.Brass);
+            var ballastLed = AddDecorBox("BallastPlate_LED", decor, new Vector3(6.2f, 2.0f, 7.9f), new Vector3(0.8f, 0.36f, 0.16f), m.HazardAmber);
+            AddDecorBox("DoorFrame_A02_ToA03_L", decor, new Vector3(-7.35f, 4.6f, 7.95f), new Vector3(0.24f, 3.0f, 0.28f), m.Steel);
+            AddDecorBox("DoorFrame_A02_ToA03_R", decor, new Vector3(-4.65f, 4.6f, 7.95f), new Vector3(0.24f, 3.0f, 0.28f), m.Steel);
+            AddDecorBox("DoorFrame_A02_ToA03_Header", decor, new Vector3(-6.0f, 6.1f, 7.95f), new Vector3(2.94f, 0.24f, 0.30f), m.Brass);
+
             var plateGo = new GameObject("A02_BallastPlate"); plateGo.transform.SetParent(puzzles, false); plateGo.transform.position = new Vector3(6.2f, 0.65f, 5.2f);
             var bpCol = plateGo.AddComponent<BoxCollider>(); bpCol.isTrigger = true; bpCol.size = new Vector3(3.2f, 1.4f, 3.2f);
             var ballastPlate = plateGo.AddComponent<PressurePlate>();
-            ballastPlate.Configure(40f, 0.25f, null, null, latch: true, powerGated: false);
+            ballastPlate.Configure(40f, 0.25f, ballastPad.transform, ballastLed.GetComponent<Renderer>(), latch: true, powerGated: false);
 
             // Pneumatic Tube + Unfolding Attic Stairs
             var tubeSlugVis = AddDecorBox("Tube_SlugVisual", decor, new Vector3(3.8f, 1.4f, 5.6f), new Vector3(0.32f, 0.5f, 0.32f), m.Brass).transform;

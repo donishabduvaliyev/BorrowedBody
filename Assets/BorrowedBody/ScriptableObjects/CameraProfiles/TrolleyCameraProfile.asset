@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d00700df16b541dfbcc498877eace8a, type: 3}
   m_Name: TrolleyCameraProfile
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
-  profileName: Spirit
-  orbitRadius: 5.8
-  shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 1.1
-  targetFov: 60
-  minPitch: -25
-  maxPitch: 65
-  positionDamping: {x: 0.15, y: 0.2, z: 0.15}
+  profileName: UtilityTrolley
+  orbitRadius: 5.2
+  shoulderOffset: {x: 0.24, y: 0, z: 0}
+  verticalOffset: 0.95
+  targetFov: 62
+  minPitch: -8
+  maxPitch: 55
+  positionDamping: {x: 0.12, y: 0.16, z: 0.12}
   blendTime: 0.25
+  minSafeDistance: 1.25
+  cameraRadius: 0.32
+  collisionPullInSpeed: 28
+  collisionPullOutSpeed: 5.5
+  tightSpacePitchLift: 0.55

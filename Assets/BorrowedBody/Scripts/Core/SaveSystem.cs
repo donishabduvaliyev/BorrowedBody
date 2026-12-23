@@ -54,6 +54,9 @@ namespace BorrowedBody.Core
         public string GetBackupPath(string slotName = DefaultSlotName) =>
             Path.Combine(_saveDirectory, $"{SanitizeSlotName(slotName)}.json.bak");
 
+        public bool SlotExists(string slotName = DefaultSlotName) =>
+            File.Exists(GetSlotPath(slotName)) || File.Exists(GetBackupPath(slotName));
+
         public bool TrySave(WorldProgressState state, string slotName, out string error)
         {
             error = null;

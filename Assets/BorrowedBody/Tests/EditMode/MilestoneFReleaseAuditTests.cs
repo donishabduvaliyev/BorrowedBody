@@ -137,6 +137,26 @@ namespace BorrowedBody.Tests.EditMode
                         issues.Add($"{sceneName}: expected 1 PossessionHudController, found {huds}");
                     if (spawns < 1)
                         issues.Add($"{sceneName}: expected >= 1 SceneSpawnPoint, found {spawns}");
+
+                    bool hasCeilingCollider = false;
+                    foreach (GameObject go in allGameObjects)
+                    {
+                        bool isCeilingName = go.name.StartsWith("Ceiling_", StringComparison.OrdinalIgnoreCase) ||
+                                             string.Equals(go.name, "Skylight_Dome", StringComparison.OrdinalIgnoreCase);
+                        if (isCeilingName)
+                        {
+                            var col = go.GetComponent<Collider>();
+                            if (col == null || col.isTrigger)
+                                issues.Add($"{sceneName}: '{go.name}' is missing a solid Collider.");
+                            else if (go.layer != PhysicsLayers.CameraBlocker && go.layer != PhysicsLayers.Walkable)
+                                issues.Add($"{sceneName}: '{go.name}' must be on CameraBlocker or Walkable layer (was {go.layer}).");
+                            else if (go.transform.position.y >= 3.0f)
+                                hasCeilingCollider = true;
+                        }
+                    }
+
+                    if (!hasCeilingCollider)
+                        issues.Add($"{sceneName}: no solid CameraBlocker/Walkable ceiling collider found above y=3.0m.");
                 }
 
                 if (EarlyNoSpoilerScenes.Contains(sceneName))

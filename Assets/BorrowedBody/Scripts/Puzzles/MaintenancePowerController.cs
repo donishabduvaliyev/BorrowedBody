@@ -7,13 +7,19 @@ using UnityEngine;
 namespace BorrowedBody.Puzzles
 {
     /// <summary>
-    /// Coordinates the Maintenance Wing's 3-stage causal power progression:
-    /// Stage 1: Optical Relay activates Boiler Bay lights.
-    /// Stage 2 -> 3: Main Breaker KeySocket restores full workshop lighting, powers the Hydraulic
-    /// Service Scale, silences pulsing emergency lamps, and fades in electrical/HVAC ambience.
+    /// Coordinates the Maintenance Wing's interconnected 4-stage electrical restoration chain:
+    /// Stage 1: Clear debris from damaged supply junction (Vacuum).
+    /// Stage 2: Reconnect physical cable coupler (Vacuum or Chair) -> workshop lights & panels power ON.
+    /// Stage 3: Inspect UV wiring diagram -> engage Boiler Bay circuit relay -> Boiler Gate unlocks.
+    /// Stage 4: Retrieve replacement fuse via Boiler HVAC duct -> restore Main Breaker -> Bulkhead unlocks.
+    /// Retains legacy Configure(...) overload for backwards compatibility.
     /// </summary>
     public sealed class MaintenancePowerController : MonoBehaviour, IPuzzleReset
     {
+        [SerializeField] private ClogSocket junctionDebrisSocket;
+        [SerializeField] private KeySocket cableJunctionSocket;
+        [SerializeField] private CircuitRelaySwitch[] circuitRelays = Array.Empty<CircuitRelaySwitch>();
+        [SerializeField] private CircuitRelaySwitch boilerGateRelay;
         [SerializeField] private UVLightSensor opticalRelay;
         [SerializeField] private KeySocket breakerSocket;
         [SerializeField] private PressurePlate hydraulicScale;
@@ -25,17 +31,53 @@ namespace BorrowedBody.Puzzles
 
         private float[] _emergencyBaseIntensities = Array.Empty<float>();
         private MaterialPropertyBlock _mpb;
+        private bool _usingElectricalChain;
 
+        public bool IsDebrisCleared { get; private set; }
+        public bool IsSupplyRestored { get; private set; }
         public bool IsBoilerBayPowered { get; private set; }
         public bool IsMainPowerRestored { get; private set; }
         public bool IsSolved => IsMainPowerRestored;
 
+        public event Action DebrisCleared;
+        public event Action SupplyRestored;
         public event Action BoilerBayPowered;
         public event Action MainPowerRestored;
 
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            _usingElectricalChain = cableJunctionSocket != null || junctionDebrisSocket != null || boilerGateRelay != null;
+            CacheEmergencyIntensities();
+            ApplyInitialStates();
+        }
+
+        public void ConfigureElectricalChain(
+            ClogSocket debris,
+            KeySocket cableSocket,
+            CircuitRelaySwitch[] relays,
+            CircuitRelaySwitch boilerRelay,
+            KeySocket breaker,
+            Light[] emergency,
+            Light[] boiler,
+            Light[] poweredWork,
+            Renderer[] bulbs,
+            MaintenanceAmbienceController ambience)
+        {
+            junctionDebrisSocket = debris;
+            cableJunctionSocket = cableSocket;
+            circuitRelays = relays ?? Array.Empty<CircuitRelaySwitch>();
+            boilerGateRelay = boilerRelay;
+            opticalRelay = null;
+            breakerSocket = breaker;
+            hydraulicScale = null;
+            emergencyLights = emergency ?? Array.Empty<Light>();
+            boilerLights = boiler ?? Array.Empty<Light>();
+            poweredWorkLights = poweredWork ?? Array.Empty<Light>();
+            fixtureBulbs = bulbs ?? Array.Empty<Renderer>();
+            ambienceController = ambience;
+            _usingElectricalChain = true;
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
             CacheEmergencyIntensities();
             ApplyInitialStates();
         }
@@ -58,6 +100,7 @@ namespace BorrowedBody.Puzzles
             poweredWorkLights = poweredWork ?? Array.Empty<Light>();
             fixtureBulbs = bulbs ?? Array.Empty<Renderer>();
             ambienceController = ambience;
+            _usingElectricalChain = false;
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
             CacheEmergencyIntensities();
             ApplyInitialStates();
@@ -85,6 +128,50 @@ namespace BorrowedBody.Puzzles
 
         public void EvaluateState()
         {
+            if (_usingElectricalChain)
+            {
+                if (junctionDebrisSocket != null && junctionDebrisSocket.IsCleared && !IsDebrisCleared)
+                {
+                    IsDebrisCleared = true;
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Progress, "Debris cleared — damaged electrical junction exposed");
+                    DebrisCleared?.Invoke();
+                }
+
+                if (cableJunctionSocket != null && cableJunctionSocket.IsUnlocked && !IsSupplyRestored)
+                {
+                    IsSupplyRestored = true;
+                    SetLightsEnabled(poweredWorkLights, true);
+                    SetBulbEmission(true);
+                    SetRelaysPowered(true);
+                    breakerSocket?.SetPowered(true);
+                    SurfaceFoleyRouter.PlayFeedbackCue(FeedbackCueType.PowerUp, cableJunctionSocket.transform.position, 0.72f);
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Completed, "Electrical supply restored — workshop lights online");
+                    SupplyRestored?.Invoke();
+                }
+
+                if (boilerGateRelay != null && boilerGateRelay.IsActivated && !IsBoilerBayPowered)
+                {
+                    IsBoilerBayPowered = true;
+                    SetLightsEnabled(boilerLights, true);
+                    SurfaceFoleyRouter.PlayFeedbackCue(FeedbackCueType.UVLockComplete, boilerGateRelay.transform.position, 0.55f);
+                    BoilerBayPowered?.Invoke();
+                }
+
+                if (breakerSocket != null && breakerSocket.IsUnlocked && !IsMainPowerRestored)
+                {
+                    IsMainPowerRestored = true;
+                    SetLightsEnabled(emergencyLights, false);
+                    SetLightsEnabled(boilerLights, true);
+                    SetLightsEnabled(poweredWorkLights, true);
+                    SetBulbEmission(true);
+                    ambienceController?.SetPowerRestored(true);
+                    SurfaceFoleyRouter.PlayFeedbackCue(FeedbackCueType.PowerUp, breakerSocket.transform.position, 0.78f);
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Completed, "Main breaker restored — North Bulkhead Door unlocked");
+                    MainPowerRestored?.Invoke();
+                }
+                return;
+            }
+
             if (opticalRelay != null && opticalRelay.IsActivated && !IsBoilerBayPowered)
             {
                 IsBoilerBayPowered = true;
@@ -116,16 +203,31 @@ namespace BorrowedBody.Puzzles
 
         private void ApplyInitialStates()
         {
+            IsDebrisCleared = false;
+            IsSupplyRestored = false;
             IsBoilerBayPowered = false;
             IsMainPowerRestored = false;
             SetLightsEnabled(emergencyLights, true);
             SetLightsEnabled(boilerLights, false);
             SetLightsEnabled(poweredWorkLights, false);
             SetBulbEmission(false);
+            if (_usingElectricalChain)
+            {
+                SetRelaysPowered(false);
+                breakerSocket?.SetPowered(false);
+            }
             if (hydraulicScale != null)
                 hydraulicScale.SetPowered(false);
             if (ambienceController != null)
                 ambienceController.SetPowerRestored(false);
+        }
+
+        private void SetRelaysPowered(bool powered)
+        {
+            if (circuitRelays == null)
+                return;
+            for (int i = 0; i < circuitRelays.Length; i++)
+                circuitRelays[i]?.SetPowered(powered);
         }
 
         private void SetLightsEnabled(Light[] lights, bool enabledState)

@@ -16,6 +16,7 @@ namespace BorrowedBody.Core
         [SerializeField] private string initialWorldSceneName = "R00_GrandLobby";
         [SerializeField] private string initialSpawnId = "Lobby_Awakening";
         [SerializeField] private bool autoLoadInitialScene = true;
+        [SerializeField] private bool showMainMenuOnBoot = true;
         [SerializeField] private bool enableDiskPersistence = true;
         [SerializeField] private string saveSlotName = SaveSystem.DefaultSlotName;
 
@@ -25,6 +26,12 @@ namespace BorrowedBody.Core
         public SaveSystem SaveService { get; private set; }
         public SaveLoadStatus LastLoadStatus { get; private set; } = SaveLoadStatus.MissingCreatedDefault;
         public string SaveSlotName => saveSlotName;
+        public bool ShowMainMenuOnBoot => showMainMenuOnBoot;
+        public bool HasStartedGameplay { get; private set; }
+
+        public void MarkGameplayStarted() => HasStartedGameplay = true;
+        public void ReturnToMainMenuState() => HasStartedGameplay = false;
+        public bool HasExistingSave() => SaveService != null && SaveService.SlotExists(saveSlotName);
 
         private void Awake()
         {
@@ -41,6 +48,8 @@ namespace BorrowedBody.Core
                 sceneFlowManager = GetComponentInChildren<SceneFlowManager>();
 
             PhysicsLayers.ApplyCollisionMatrixDefaults();
+            GameSettingsService.EnsureLoaded();
+            GameSettingsService.ApplyAll();
 
             SaveService = new SaveSystem(Path.Combine(Application.persistentDataPath, "Saves"));
             Progress = WorldProgressState.CreateDefault(initialWorldSceneName, initialSpawnId);
@@ -116,6 +125,8 @@ namespace BorrowedBody.Core
         {
             enableDiskPersistence = persistToDisk;
             autoLoadInitialScene = autoLoad;
+            showMainMenuOnBoot = false;
+            HasStartedGameplay = true;
             SaveService = new SaveSystem(tempSaveDir);
             Progress = WorldProgressState.CreateDefault(initialWorldSceneName, initialSpawnId);
             if (persistToDisk)

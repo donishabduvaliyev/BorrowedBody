@@ -71,11 +71,9 @@ namespace BorrowedBody.Tests.PlayMode
             yield return null;
             yield return null;
 
-            PossessionHudController hud = Object.FindAnyObjectByType<PossessionHudController>();
-            Assert.IsNotNull(hud, "R00_GrandLobby must contain PossessionHudController.");
-
-            PauseMenuController pause = hud.GetComponent<PauseMenuController>();
-            Assert.IsNotNull(pause, "PossessionHudController must auto-attach PauseMenuController.");
+            PauseMenuController pause = Object.FindAnyObjectByType<PauseMenuController>();
+            Assert.IsNotNull(pause, "R00_GrandLobby must provide a decoupled PauseMenuController via UIRoot/UIManager.");
+            Assert.IsNotNull(Object.FindAnyObjectByType<UIManager>(), "R00_GrandLobby must provide UIManager.");
 
             InputRouter router = Object.FindAnyObjectByType<InputRouter>();
             Assert.IsNotNull(router, "R00_GrandLobby must contain InputRouter.");
@@ -144,10 +142,10 @@ namespace BorrowedBody.Tests.PlayMode
                 Assert.AreEqual(sceneName, SceneManager.GetActiveScene().name,
                     $"Active world scene mismatch after loading '{sceneName}'.");
 
-                PossessionHudController hud = Object.FindAnyObjectByType<PossessionHudController>();
-                Assert.IsNotNull(hud, $"'{sceneName}' missing PossessionHudController.");
-                Assert.IsNotNull(hud.GetComponent<PauseMenuController>(),
-                    $"'{sceneName}' missing auto-attached PauseMenuController.");
+                Assert.IsNotNull(Object.FindAnyObjectByType<UIManager>(),
+                    $"'{sceneName}' missing decoupled UIManager.");
+                Assert.IsNotNull(Object.FindAnyObjectByType<PauseMenuController>(),
+                    $"'{sceneName}' missing PauseMenuController facade.");
             }
         }
     }

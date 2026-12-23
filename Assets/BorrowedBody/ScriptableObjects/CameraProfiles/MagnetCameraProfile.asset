@@ -12,12 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d00700df16b541dfbcc498877eace8a, type: 3}
   m_Name: MagnetCameraProfile
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
-  profileName: Spirit
-  orbitRadius: 4.6
-  shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 0.9
-  targetFov: 60
-  minPitch: -25
-  maxPitch: 65
-  positionDamping: {x: 0.15, y: 0.2, z: 0.15}
+  profileName: Electromagnet
+  orbitRadius: 4.4
+  shoulderOffset: {x: 0.2, y: 0, z: 0}
+  verticalOffset: 0.65
+  targetFov: 62
+  minPitch: -10
+  maxPitch: 58
+  positionDamping: {x: 0.1, y: 0.14, z: 0.1}
   blendTime: 0.25
+  minSafeDistance: 0.85
+  cameraRadius: 0.3
+  collisionPullInSpeed: 28
+  collisionPullOutSpeed: 5.5
+  tightSpacePitchLift: 0.45

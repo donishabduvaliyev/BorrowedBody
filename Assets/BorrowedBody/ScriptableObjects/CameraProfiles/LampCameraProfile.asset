@@ -14,10 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
   profileName: UVLamp
   orbitRadius: 3.4
-  shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 0.25
+  shoulderOffset: {x: 0.22, y: 0, z: 0}
+  verticalOffset: 0.3
   targetFov: 64
-  minPitch: -22
-  maxPitch: 60
+  minPitch: -14
+  maxPitch: 56
   positionDamping: {x: 0.08, y: 0.12, z: 0.08}
   blendTime: 0.25
+  minSafeDistance: 0.72
+  cameraRadius: 0.3
+  collisionPullInSpeed: 28
+  collisionPullOutSpeed: 5.5
+  tightSpacePitchLift: 0.45

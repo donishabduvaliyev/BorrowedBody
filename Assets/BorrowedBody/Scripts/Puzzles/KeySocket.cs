@@ -19,11 +19,19 @@ namespace BorrowedBody.Puzzles
         [SerializeField] private Renderer indicatorRenderer;
         [SerializeField] private Color idleColor = new Color(0.85f, 0.65f, 0.20f);
         [SerializeField] private Color unlockedColor = new Color(0.24f, 0.90f, 0.45f);
+        [SerializeField] private ClogSocket requiredClearedDebris;
+        [SerializeField] private bool requiresPower;
+        [SerializeField] private string blockedDebrisMessage = "Junction obstructed — clear maintenance debris first";
+        [SerializeField] private string unpoweredMessage = "Power unavailable — restore main supply junction";
 
         private ResettableProp _slottedKey;
         private MaterialPropertyBlock _mpb;
+        private bool _isPowered = true;
+        private float _lastBlockedFeedbackTime = -10f;
 
         public string RequiredItemId => requiredItemId;
+        public bool IsPowered => !requiresPower || _isPowered;
+        public bool IsBlockedByDebris => requiredClearedDebris != null && !requiredClearedDebris.IsCleared;
         public bool IsUnlocked => _slottedKey != null;
         public bool IsSolved => _slottedKey != null;
 
@@ -39,6 +47,7 @@ namespace BorrowedBody.Puzzles
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            _isPowered = !requiresPower;
             UpdateVisual();
         }
 
@@ -47,6 +56,22 @@ namespace BorrowedBody.Puzzles
             requiredItemId = itemId;
             socketMount = mount;
             indicatorRenderer = indicator;
+            UpdateVisual();
+        }
+
+        public void SetPrerequisites(ClogSocket debris, bool powerGated, string debrisMsg = null, string unpoweredMsg = null)
+        {
+            requiredClearedDebris = debris;
+            requiresPower = powerGated;
+            _isPowered = !powerGated;
+            if (!string.IsNullOrEmpty(debrisMsg)) blockedDebrisMessage = debrisMsg;
+            if (!string.IsNullOrEmpty(unpoweredMsg)) unpoweredMessage = unpoweredMsg;
+            UpdateVisual();
+        }
+
+        public void SetPowered(bool powered)
+        {
+            _isPowered = powered;
             UpdateVisual();
         }
 
@@ -69,6 +94,26 @@ namespace BorrowedBody.Puzzles
 
             if (prop == null || prop.IsSolved || prop.ItemId != requiredItemId)
                 return;
+
+            if (IsBlockedByDebris)
+            {
+                if (Time.unscaledTime - _lastBlockedFeedbackTime >= 2.0f)
+                {
+                    _lastBlockedFeedbackTime = Time.unscaledTime;
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Blocked, blockedDebrisMessage);
+                }
+                return;
+            }
+
+            if (!IsPowered)
+            {
+                if (Time.unscaledTime - _lastBlockedFeedbackTime >= 2.0f)
+                {
+                    _lastBlockedFeedbackTime = Time.unscaledTime;
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Blocked, unpoweredMessage);
+                }
+                return;
+            }
 
             Rigidbody rb = prop.GetComponent<Rigidbody>();
             if (vac != null)
@@ -98,9 +143,20 @@ namespace BorrowedBody.Puzzles
             prop.transform.localPosition = Vector3.zero;
             prop.transform.localRotation = Quaternion.identity;
 
+            var coupler = prop.GetComponent<CableCouplerProp>();
+            if (coupler != null)
+                coupler.SetConnected(true);
+
             SurfaceFoleyRouter.PlayFeedbackCue(FeedbackCueType.SocketLock, mount.position, 0.65f);
+            PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Completed, $"{FormatItemName(requiredItemId)} connected");
             UpdateVisual();
             Unlocked?.Invoke();
+        }
+
+        private static string FormatItemName(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return "Component";
+            return id.Replace('_', ' ').ToUpperInvariant();
         }
 
         private void UpdateVisual()
@@ -125,9 +181,15 @@ namespace BorrowedBody.Puzzles
 
             if (_slottedKey != null)
             {
+                var coupler = _slottedKey.GetComponent<CableCouplerProp>();
+                _slottedKey.transform.SetParent(null, true);
+                if (coupler != null)
+                    coupler.ResetToInitialState(true);
                 _slottedKey.ResetToInitialState(true);
                 _slottedKey = null;
             }
+            if (requiresPower)
+                _isPowered = false;
             UpdateVisual();
         }
     }

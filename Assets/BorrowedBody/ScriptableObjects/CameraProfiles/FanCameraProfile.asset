@@ -13,11 +13,16 @@ MonoBehaviour:
   m_Name: FanCameraProfile
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
   profileName: DeskFan
-  orbitRadius: 4.2
-  shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 0.35
-  targetFov: 65
-  minPitch: -12
-  maxPitch: 65
+  orbitRadius: 3.8
+  shoulderOffset: {x: 0.18, y: 0, z: 0}
+  verticalOffset: 0.38
+  targetFov: 64
+  minPitch: -10
+  maxPitch: 56
   positionDamping: {x: 0.08, y: 0.12, z: 0.08}
   blendTime: 0.25
+  minSafeDistance: 0.72
+  cameraRadius: 0.3
+  collisionPullInSpeed: 28
+  collisionPullOutSpeed: 5.5
+  tightSpacePitchLift: 0.45

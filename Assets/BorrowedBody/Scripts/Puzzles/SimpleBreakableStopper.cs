@@ -116,6 +116,7 @@ namespace BorrowedBody.Puzzles
                 doorBlockingCollider.enabled = false;
 
             SurfaceFoleyRouter.PlayFeedbackCue(FeedbackCueType.DoorSlide, doorLeaf != null ? doorLeaf.position : transform.position, 0.72f);
+            PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Completed, "Passage cleared");
             Cleared?.Invoke();
         }
 

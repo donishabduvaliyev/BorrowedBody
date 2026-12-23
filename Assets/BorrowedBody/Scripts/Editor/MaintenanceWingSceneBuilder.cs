@@ -132,9 +132,9 @@ namespace BorrowedBody.Editor
             AddSolidBox("Floor_MainWing", arch, new Vector3(0.2f, -0.5f, 3.35f), new Vector3(25.2f, 1f, 18.2f), m.Floor, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Floor_LobbyHall", arch, new Vector3(0f, -0.5f, 15.2f), new Vector3(8.0f, 1f, 6.2f), m.ExitTile, PhysicsLayers.Walkable, SurfaceType.Tile);
 
-            AddDecorBox("Ceiling_Corridor", arch, new Vector3(0f, 5.20f, -9.5f), new Vector3(7.2f, 0.4f, 8.8f), m.Ceiling);
-            AddDecorBox("Ceiling_MainWing", arch, new Vector3(0.2f, 5.20f, 3.35f), new Vector3(25.4f, 0.4f, 18.4f), m.Ceiling);
-            AddDecorBox("Ceiling_LobbyHall", arch, new Vector3(0f, 5.20f, 15.2f), new Vector3(8.2f, 0.4f, 6.4f), m.Ceiling);
+            AddSolidBox("Ceiling_Corridor", arch, new Vector3(0f, 5.20f, -9.5f), new Vector3(7.2f, 0.4f, 8.8f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Ceiling_MainWing", arch, new Vector3(0.2f, 5.20f, 3.35f), new Vector3(25.4f, 0.4f, 18.4f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Ceiling_LobbyHall", arch, new Vector3(0f, 5.20f, 15.2f), new Vector3(8.2f, 0.4f, 6.4f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
 
             // === OUTER SHELL WALLS (0.5m thick) ===
             // Zone 1: Utility Entry Corridor (x in [-3.2, 3.2], z in [-13.5, -5.5])
@@ -197,20 +197,83 @@ namespace BorrowedBody.Editor
             // Structural trim, wainscoting, timber/steel beams, overhead pipes, clerestory windows
             BuildTrimAndPipes(arch, decor, m);
 
-            // === STAGE 1: UV WIRING BOARD + OPTICAL RELAY -> BOILER BAY GATE ===
+            // === STAGE 1 & 2: DEBRIS-BURIED DAMAGED ELECTRICAL JUNCTION + PHYSICAL CABLE COUPLER ===
+            var juncHousing = AddSolidBox("DamagedJunction_Housing", decor, new Vector3(-11.42f, 1.05f, 4.6f), new Vector3(0.45f, 1.65f, 1.45f), m.Iron, PhysicsLayers.Walkable, SurfaceType.Metal);
+            AddDecorBox("DamagedJunction_Trim", juncHousing.transform, new Vector3(0.52f, 0f, 0f), new Vector3(0.08f, 0.90f, 0.88f), m.HazardAmber);
+            var juncLed = AddDecorBox("Junction_StatusLED", decor, new Vector3(-11.15f, 2.05f, 4.6f), new Vector3(0.14f, 0.24f, 0.56f), m.EmergencyRed);
+            var conduitOrigin = new GameObject("ConduitAnchor_Supply").transform;
+            conduitOrigin.SetParent(decor, false);
+            conduitOrigin.position = new Vector3(-11.15f, 1.25f, 3.65f);
+            AddDecorBox("Conduit_SupplyToCeiling", decor, new Vector3(-11.20f, 3.10f, 4.6f), new Vector3(0.10f, 2.40f, 0.10f), m.Brass);
+            AddDecorBox("Conduit_SupplyCrossRoom", decor, new Vector3(-3.35f, 4.25f, 4.6f), new Vector3(15.70f, 0.10f, 0.10f), m.Brass);
+
+            var debrisSocketGo = new GameObject("JunctionDebrisSocket");
+            debrisSocketGo.transform.SetParent(puzzles, false);
+            debrisSocketGo.transform.position = new Vector3(-10.55f, 0.35f, 4.6f);
+            var debrisChunks = new ResettableProp[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float dz = (i - 1.5f) * 0.36f;
+                float dx = (i % 2 == 0) ? -0.18f : 0.22f;
+                var chunk = AddSolidBox($"JunctionDebris_{i}", puzzles, new Vector3(-10.55f + dx, 0.22f, 4.6f + dz),
+                    new Vector3(0.32f, 0.28f, 0.32f), m.Cardboard, PhysicsLayers.DynamicProp, SurfaceType.Concrete);
+                var cRb = chunk.AddComponent<Rigidbody>();
+                cRb.mass = 0.65f;
+                cRb.linearDamping = 0.3f;
+                cRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                chunk.AddComponent<PhysicsNoiseEmitter>().Configure(soundBus, SurfaceType.Concrete);
+                debrisChunks[i] = chunk.AddComponent<ResettableProp>();
+                debrisChunks[i].Configure($"junction_debris_{i}", keyItem: false, minY: -0.5f);
+            }
+            var junctionDebris = debrisSocketGo.AddComponent<ClogSocket>();
+            junctionDebris.Configure(debrisChunks, 1.45f, juncLed.GetComponent<Renderer>());
+
+            var cableMount = new GameObject("CableSocketMount").transform;
+            cableMount.SetParent(puzzles, false);
+            cableMount.position = new Vector3(-10.75f, 0.68f, 4.6f);
+            var cableSocketGo = new GameObject("CableJunctionSocket");
+            cableSocketGo.transform.SetParent(puzzles, false);
+            cableSocketGo.transform.position = new Vector3(-10.55f, 0.68f, 4.6f);
+            var cableCol = cableSocketGo.AddComponent<BoxCollider>();
+            cableCol.isTrigger = true;
+            cableCol.size = new Vector3(1.8f, 1.6f, 1.8f);
+            var cableSocket = cableSocketGo.AddComponent<KeySocket>();
+            cableSocket.Configure("supply_coupler", cableMount, juncLed.GetComponent<Renderer>());
+            cableSocket.SetPrerequisites(junctionDebris, powerGated: false,
+                debrisMsg: "Junction obstructed — clear maintenance debris first");
+
+            var couplerGo = AddSolidBox("PowerCableCoupler", puzzles, new Vector3(-9.2f, 0.26f, 3.35f), new Vector3(0.46f, 0.34f, 0.56f), m.Brass, PhysicsLayers.DynamicProp, SurfaceType.Metal);
+            var couplerRb = couplerGo.AddComponent<Rigidbody>();
+            couplerRb.mass = 1.4f;
+            couplerRb.linearDamping = 0.3f;
+            couplerRb.interpolation = RigidbodyInterpolation.Interpolate;
+            couplerRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            couplerGo.AddComponent<PhysicsNoiseEmitter>().Configure(soundBus, SurfaceType.Metal);
+            couplerGo.AddComponent<ResettableProp>().Configure("supply_coupler", keyItem: true, minY: -0.5f);
+            var couplerTerminal = new GameObject("CableTerminal").transform;
+            couplerTerminal.SetParent(couplerGo.transform, false);
+            couplerTerminal.localPosition = new Vector3(0f, 0f, -0.5f);
+            var coupler = couplerGo.AddComponent<CableCouplerProp>();
+            coupler.Configure(conduitOrigin, couplerTerminal, m.Iron, sag: 0.48f);
+
+            // === STAGE 3: INVESTIGATIVE UV WIRING DIAGRAM + 3 MECHANICAL CIRCUIT RELAYS (A / B / C) ===
             var uvPlaque = GameObject.CreatePrimitive(PrimitiveType.Quad);
             uvPlaque.name = "UVReveal_WiringBoard";
             uvPlaque.transform.SetParent(puzzles, false);
-            uvPlaque.transform.localPosition = new Vector3(4.56f, 1.95f, 2.75f);
+            uvPlaque.transform.localPosition = new Vector3(4.56f, 2.05f, 2.55f);
             uvPlaque.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             uvPlaque.transform.localScale = new Vector3(1.65f, 1.65f, 1f);
             uvPlaque.GetComponent<MeshRenderer>().sharedMaterial = uvRevealMat;
             Object.DestroyImmediate(uvPlaque.GetComponent<Collider>());
-            AddDecorBox("UVFrame_T", decor, new Vector3(4.57f, 2.81f, 2.75f), new Vector3(0.08f, 0.10f, 1.80f), m.Brass);
-            AddDecorBox("UVFrame_B", decor, new Vector3(4.57f, 1.09f, 2.75f), new Vector3(0.08f, 0.10f, 1.80f), m.Brass);
+            AddDecorBox("UVFrame_T", decor, new Vector3(4.57f, 2.91f, 2.55f), new Vector3(0.08f, 0.10f, 1.80f), m.Brass);
+            AddDecorBox("UVFrame_B", decor, new Vector3(4.57f, 1.19f, 2.55f), new Vector3(0.08f, 0.10f, 1.80f), m.Brass);
 
-            var relayGo = AddSolidBox("OpticalRelay_Stage1", puzzles, new Vector3(4.46f, 1.95f, 2.75f), new Vector3(0.28f, 0.65f, 0.65f), m.EmergencyRed, PhysicsLayers.Default, SurfaceType.Metal);
-            var opticalRelay = relayGo.AddComponent<UVLightSensor>();
+            // Boiler Service Relay Panel (3 bumpable physical switches; UV diagram identifies Circuit B!)
+            AddDecorBox("RelayPanel_Backplate", decor, new Vector3(4.52f, 0.85f, 2.25f), new Vector3(0.14f, 1.25f, 2.35f), m.Iron);
+            var relayA = BuildCircuitRelay(puzzles, "CircuitRelay_A", "Circuit A", false, new Vector3(4.36f, 0.78f, 1.45f), m, "Circuit A: Exhaust Vent — not linked to Boiler Bay Gate");
+            var relayB = BuildCircuitRelay(puzzles, "CircuitRelay_B", "Circuit B", true, new Vector3(4.36f, 0.78f, 2.25f), m, "");
+            var relayC = BuildCircuitRelay(puzzles, "CircuitRelay_C", "Circuit C", false, new Vector3(4.36f, 0.78f, 3.05f), m, "Circuit C: Sump Auxiliary — inactive");
+            var allRelays = new[] { relayA, relayB, relayC };
 
             var boilerGateRoot = new GameObject("BoilerBayGate");
             boilerGateRoot.transform.SetParent(puzzles, false);
@@ -218,11 +281,12 @@ namespace BorrowedBody.Editor
             var boilerLeaf = AddSolidBox("BoilerGateLeaf", boilerGateRoot.transform, new Vector3(0f, 1.6f, 0f), new Vector3(0.28f, 3.2f, 3.6f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
             var boilerLed = AddDecorBox("BoilerGateLED", boilerGateRoot.transform, new Vector3(-0.22f, 3.45f, 0f), new Vector3(0.14f, 0.28f, 0.56f), m.EmergencyRed);
             var boilerGate = boilerGateRoot.AddComponent<PuzzleDoor>();
-            boilerGate.Configure(null, null, new[] { opticalRelay }, boilerLeaf.transform, new[] { boilerLed.GetComponent<Renderer>() }, new Vector3(0f, 3.2f, 0f));
+            boilerGate.Configure(null, null, null, boilerLeaf.transform, new[] { boilerLed.GetComponent<Renderer>() }, new Vector3(0f, 3.2f, 0f));
+            boilerGate.SetRequiredRelays(new[] { relayB });
 
-            // Brass conduit from Optical Relay into Boiler Gate motor
+            // Brass conduit from Relay Panel into Boiler Gate motor
             AddDecorBox("Conduit_Stage1_A", decor, new Vector3(4.56f, 3.45f, 1.28f), new Vector3(0.08f, 0.08f, 2.95f), m.Brass);
-            AddDecorBox("Conduit_Stage1_B", decor, new Vector3(4.56f, 2.70f, 2.75f), new Vector3(0.08f, 1.56f, 0.08f), m.Brass);
+            AddDecorBox("Conduit_Stage1_B", decor, new Vector3(4.56f, 2.30f, 2.25f), new Vector3(0.08f, 2.35f, 0.08f), m.Brass);
 
             // === STAGE 2: BOILER RAMP (Alt Chair Route) + DUCT LEDGE + MAIN FUSE + BREAKER PANEL ===
             var catwalkRamp = AddSolidBox("BoilerSteelRamp", arch, new Vector3(6.6f, 0.48f, 0.0f), new Vector3(2.2f, 0.22f, 3.8f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
@@ -261,39 +325,25 @@ namespace BorrowedBody.Editor
             breakerCol.size = new Vector3(2.6f, 1.9f, 2.4f);
             var breakerSocket = breakerTriggerGo.AddComponent<KeySocket>();
             breakerSocket.Configure("main_fuse", fuseMount, breakerLed.GetComponent<Renderer>());
+            breakerSocket.SetPrerequisites(null, powerGated: true,
+                unpoweredMsg: "Power unavailable — reconnect main supply cable");
 
-            // Conduit linking Breaker Panel to North Bulkhead Door
+            // Conduit linking Breaker Panel directly to North Bulkhead Door
             AddDecorBox("Conduit_Breaker_H", decor, new Vector3(2.25f, 3.88f, 11.92f), new Vector3(2.4f, 0.09f, 0.09f), m.Brass);
 
-            // === STAGE 3: POWERED HYDRAULIC SERVICE SCALE -> NORTH BULKHEAD DOOR ===
-            var scaleFrame = AddSolidBox("HydraulicScale_Frame", puzzles, new Vector3(-2.2f, 0.03f, 9.4f), new Vector3(2.6f, 0.06f, 2.6f), m.Iron, PhysicsLayers.Walkable, SurfaceType.Metal);
-            var scalePad = AddDecorBox("HydraulicScale_Pad", scaleFrame.transform, new Vector3(0f, 1.0f, 0f), new Vector3(0.86f, 0.8f, 0.86f), m.Steel);
-            var scaleTrigGo = new GameObject("HydraulicServiceScale");
-            scaleTrigGo.transform.SetParent(puzzles, false);
-            scaleTrigGo.transform.position = new Vector3(-2.2f, 0.6f, 9.4f);
-            var scaleCol = scaleTrigGo.AddComponent<BoxCollider>();
-            scaleCol.isTrigger = true;
-            scaleCol.size = new Vector3(2.4f, 1.2f, 2.4f);
-            var hydraulicScale = scaleTrigGo.AddComponent<PressurePlate>();
-            hydraulicScale.Configure(10f, 0.25f, scalePad.transform, scalePad.GetComponent<Renderer>(), latch: false, powerGated: true);
-
-            // Floor conduit linking Hydraulic Scale -> Bulkhead Door
-            AddDecorBox("Conduit_Scale_A", decor, new Vector3(-2.2f, 0.015f, 10.7f), new Vector3(0.09f, 0.03f, 2.6f), m.Brass);
-
-            // North Service Bulkhead Door (requires Breaker Fuse + Powered Scale)
+            // North Service Bulkhead Door (unlocked directly by restored Main Breaker — zero floor pressure plate!)
             var bulkheadRoot = new GameObject("NorthBulkheadDoor");
             bulkheadRoot.transform.SetParent(puzzles, false);
             bulkheadRoot.transform.localPosition = new Vector3(0f, 0f, 12.2f);
             var bulkheadLeaf = AddSolidBox("BulkheadLeaf", bulkheadRoot.transform, new Vector3(0f, 1.8f, 0f), new Vector3(4.4f, 3.6f, 0.44f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
             var bLed1 = AddDecorBox("BulkheadLED_1", bulkheadRoot.transform, new Vector3(-0.75f, 4.15f, -0.34f), new Vector3(0.55f, 0.28f, 0.14f), m.EmergencyRed);
-            var bLed2 = AddDecorBox("BulkheadLED_2", bulkheadRoot.transform, new Vector3(0.75f, 4.15f, -0.34f), new Vector3(0.55f, 0.28f, 0.14f), m.EmergencyRed);
             var bulkheadDoor = bulkheadRoot.AddComponent<PuzzleDoor>();
             bulkheadDoor.Configure(
-                new[] { hydraulicScale },
+                null,
                 new[] { breakerSocket },
                 null,
                 bulkheadLeaf.transform,
-                new[] { bLed1.GetComponent<Renderer>(), bLed2.GetComponent<Renderer>() },
+                new[] { bLed1.GetComponent<Renderer>() },
                 new Vector3(0f, 3.6f, 0f));
 
             var goalGo = new GameObject("RoomExitGoalTrigger");
@@ -420,8 +470,8 @@ namespace BorrowedBody.Editor
 
             var vacuum = (GameObject)PrefabUtility.InstantiatePrefab(vacuumPrefab);
             vacuum.name = "VacuumCleaner_Maint";
-            vacuum.transform.position = new Vector3(2.4f, 0.05f, 6.4f);
-            vacuum.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            vacuum.transform.position = new Vector3(-7.2f, 0.05f, 5.2f);
+            vacuum.transform.rotation = Quaternion.Euler(0f, -95f, 0f);
 
             var fan = (GameObject)PrefabUtility.InstantiatePrefab(fanPrefab);
             fan.name = "DeskFan_Maint";
@@ -470,10 +520,10 @@ namespace BorrowedBody.Editor
             AddDecorBox("SurveyTag_Corridor", decor, new Vector3(1.8f, 4.52f, -8.2f), new Vector3(0.08f, 0.16f, 0.04f), m.HazardAmber);
             AddDecorBox("SurveyTag_Boiler", decor, new Vector3(-4.2f, 4.52f, 2.2f), new Vector3(0.08f, 0.16f, 0.04f), m.HazardAmber);
 
-            // Power progression controller
+            // Power progression controller (4-stage interconnected electrical chain)
             var powerGo = new GameObject("MaintenancePowerController");
             var powerCtrl = powerGo.AddComponent<MaintenancePowerController>();
-            powerCtrl.Configure(opticalRelay, breakerSocket, hydraulicScale,
+            powerCtrl.ConfigureElectricalChain(junctionDebris, cableSocket, allRelays, relayB, breakerSocket,
                 emergencyLights.ToArray(), boilerLights.ToArray(), workLights.ToArray(), workBulbs.ToArray(), ambience);
 
             new GameObject("MaintenanceProgressBridge").AddComponent<MaintenanceProgressBridge>()
@@ -565,9 +615,26 @@ namespace BorrowedBody.Editor
             oobSo.FindProperty("possessionManager").objectReferenceValue = manager;
             oobSo.ApplyModifiedPropertiesWithoutUndo();
 
+            var m01Obj = new GameObject("M01_ObjectiveSource").AddComponent<M01RoomObjectiveSource>();
+            m01Obj.Configure(powerCtrl, boilerGate, bulkheadDoor, goalTrigger);
+
+            var uiRootGo = new GameObject("UIRoot");
+            var uiDoc = uiRootGo.AddComponent<UIDocument>();
+            var uiDocSo = new SerializedObject(uiDoc);
+            uiDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            uiDocSo.ApplyModifiedPropertiesWithoutUndo();
+            uiDoc.sortingOrder = 5;
+            var uiMgr = uiRootGo.AddComponent<UIManager>();
+            uiMgr.ConfigureReferences(manager, inputRouter, director, resetController, m01Obj);
+            var pauseFacade = uiRootGo.AddComponent<PauseMenuController>();
+            pauseFacade.ConfigureReferences(inputRouter, director, resetController, accessibility);
+
             // UI Toolkit HUD — ENVIRONMENTAL-FIRST (showObjectiveChecklist = false!)
             var hudGo = new GameObject("HUD");
-            hudGo.AddComponent<UIDocument>().panelSettings = panelSettings;
+            var hudDoc = hudGo.AddComponent<UIDocument>();
+            var hudDocSo = new SerializedObject(hudDoc);
+            hudDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            hudDocSo.ApplyModifiedPropertiesWithoutUndo();
             var hud = hudGo.AddComponent<PossessionHudController>();
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("possessionManager").objectReferenceValue = manager;
@@ -582,7 +649,9 @@ namespace BorrowedBody.Editor
             var dbgGo = new GameObject("DebugOverlay");
             dbgGo.transform.SetParent(hudGo.transform, false);
             var dbgDoc = dbgGo.AddComponent<UIDocument>();
-            dbgDoc.panelSettings = panelSettings;
+            var dbgDocSo = new SerializedObject(dbgDoc);
+            dbgDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            dbgDocSo.ApplyModifiedPropertiesWithoutUndo();
             dbgDoc.sortingOrder = 10;
             var dbg = dbgGo.AddComponent<RuntimeDebugPanel>();
             var dbgSo = new SerializedObject(dbg);
@@ -590,6 +659,34 @@ namespace BorrowedBody.Editor
             dbgSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, MaintScenePath);
+        }
+
+        private static CircuitRelaySwitch BuildCircuitRelay(
+            Transform parent,
+            string name,
+            string label,
+            bool isTarget,
+            Vector3 pos,
+            MaintenanceMaterialSet m,
+            string wrongFeedback)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var col = go.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.size = new Vector3(0.7f, 1.3f, 0.65f);
+
+            var housing = AddDecorBox("Housing", go.transform, Vector3.zero, new Vector3(0.22f, 0.56f, 0.42f), m.Steel);
+            var led = AddDecorBox("LED", go.transform, new Vector3(-0.14f, 0.18f, 0f), new Vector3(0.08f, 0.12f, 0.24f), m.EmergencyRed);
+            var leverPivot = new GameObject("LeverPivot").transform;
+            leverPivot.SetParent(go.transform, false);
+            leverPivot.localPosition = new Vector3(-0.14f, -0.04f, 0f);
+            AddDecorBox("LeverArm", leverPivot, new Vector3(-0.10f, 0.10f, 0f), new Vector3(0.24f, 0.08f, 0.08f), isTarget ? m.Brass : m.HazardAmber);
+
+            var relay = go.AddComponent<CircuitRelaySwitch>();
+            relay.Configure(name.ToLowerInvariant(), label, isTarget, powerGated: true, leverPivot, led.GetComponent<Renderer>(), wrongFeedback);
+            return relay;
         }
 
         private static void BuildTrimAndPipes(Transform arch, Transform decor, MaintenanceMaterialSet m)

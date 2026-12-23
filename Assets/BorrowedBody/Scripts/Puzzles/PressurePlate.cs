@@ -93,7 +93,11 @@ namespace BorrowedBody.Puzzles
         {
             Rigidbody rb = other != null ? other.attachedRigidbody : null;
             if (rb != null && !rb.isKinematic && rb.gameObject.layer != PhysicsLayers.Spirit)
+            {
                 _bodiesOnPlate.Add(rb);
+                if (!IsPowered)
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Blocked, "Power unavailable — mechanism offline");
+            }
         }
 
         private void OnTriggerExit(Collider other)

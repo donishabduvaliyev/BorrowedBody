@@ -52,8 +52,6 @@ namespace BorrowedBody.UI
                 roomResetController = FindAnyObjectByType<RoomResetController>();
             if (exitGoalTrigger == null)
                 exitGoalTrigger = FindAnyObjectByType<RoomExitGoalTrigger>();
-            if (GetComponent<PauseMenuController>() == null)
-                gameObject.AddComponent<PauseMenuController>();
         }
 
         private void OnEnable()
@@ -80,6 +78,17 @@ namespace BorrowedBody.UI
         {
             if (_root == null || possessionManager == null)
                 return;
+
+            // When the decoupled UIManager is active, suppress legacy hardcoded HUD elements.
+            if (UIManager.Active != null)
+            {
+                if (_hudContainer != null)
+                    _hudContainer.style.display = DisplayStyle.None;
+                return;
+            }
+
+            if (_hudContainer != null)
+                _hudContainer.style.display = DisplayStyle.Flex;
 
             UpdateDiegeticPrompt();
             UpdateControlsBar();

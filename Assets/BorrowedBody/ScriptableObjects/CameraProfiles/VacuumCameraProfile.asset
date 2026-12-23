@@ -14,10 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: BorrowedBody.Camera::BorrowedBody.CameraRig.CameraProfile
   profileName: VacuumCleaner
   orbitRadius: 4.2
-  shoulderOffset: {x: 0, y: 0, z: 0}
-  verticalOffset: 0.4
-  targetFov: 65
+  shoulderOffset: {x: 0.2, y: 0, z: 0}
+  verticalOffset: 0.45
+  targetFov: 64
   minPitch: -8
-  maxPitch: 65
+  maxPitch: 58
   positionDamping: {x: 0.08, y: 0.12, z: 0.08}
   blendTime: 0.25
+  minSafeDistance: 0.88
+  cameraRadius: 0.3
+  collisionPullInSpeed: 28
+  collisionPullOutSpeed: 5.5
+  tightSpacePitchLift: 0.45

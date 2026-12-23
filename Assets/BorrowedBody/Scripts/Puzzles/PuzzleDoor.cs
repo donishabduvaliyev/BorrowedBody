@@ -15,6 +15,7 @@ namespace BorrowedBody.Puzzles
         [SerializeField] private PressurePlate[] requiredPlates = Array.Empty<PressurePlate>();
         [SerializeField] private KeySocket[] requiredKeySockets = Array.Empty<KeySocket>();
         [SerializeField] private UVLightSensor[] requiredUVSensors = Array.Empty<UVLightSensor>();
+        [SerializeField] private CircuitRelaySwitch[] requiredRelays = Array.Empty<CircuitRelaySwitch>();
         [SerializeField] private Transform doorLeaf;
         [SerializeField] private Collider doorBlockingCollider;
         [SerializeField] private Vector3 openOffset = new Vector3(0f, 3.6f, 0f);
@@ -30,12 +31,14 @@ namespace BorrowedBody.Puzzles
         public PressurePlate[] RequiredPlates => requiredPlates;
         public KeySocket[] RequiredKeySockets => requiredKeySockets;
         public UVLightSensor[] RequiredUVSensors => requiredUVSensors;
+        public CircuitRelaySwitch[] RequiredRelays => requiredRelays;
         public bool IsOpen => _isOpen;
         public bool IsSolved => _isSolved;
         public bool ArePlatesSatisfied { get; private set; }
         public bool AreSocketsSatisfied { get; private set; }
         public bool AreUVSensorsSatisfied { get; private set; }
-        public int TotalConditionCount => requiredPlates.Length + requiredKeySockets.Length + requiredUVSensors.Length;
+        public bool AreRelaysSatisfied { get; private set; }
+        public int TotalConditionCount => requiredPlates.Length + requiredKeySockets.Length + requiredUVSensors.Length + requiredRelays.Length;
         public int SatisfiedCount { get; private set; }
 
         public event Action DoorOpened;
@@ -71,6 +74,12 @@ namespace BorrowedBody.Puzzles
                 _closedLocalPos = doorLeaf.localPosition;
                 doorBlockingCollider = doorLeaf.GetComponent<Collider>();
             }
+            EvaluateConditions();
+        }
+
+        public void SetRequiredRelays(CircuitRelaySwitch[] relays)
+        {
+            requiredRelays = relays ?? Array.Empty<CircuitRelaySwitch>();
             EvaluateConditions();
         }
 
@@ -111,6 +120,15 @@ namespace BorrowedBody.Puzzles
                 SetLedColor(ledIdx++, ok);
             }
             AreUVSensorsSatisfied = requiredUVSensors.Length == 0 || uvOk == requiredUVSensors.Length;
+
+            int relaysOk = 0;
+            for (int i = 0; i < requiredRelays.Length; i++)
+            {
+                bool ok = requiredRelays[i] != null && requiredRelays[i].IsActivated;
+                if (ok) { satisfied++; relaysOk++; }
+                SetLedColor(ledIdx++, ok);
+            }
+            AreRelaysSatisfied = requiredRelays.Length == 0 || relaysOk == requiredRelays.Length;
 
             SatisfiedCount = satisfied;
             bool allMet = TotalConditionCount > 0 && satisfied == TotalConditionCount;

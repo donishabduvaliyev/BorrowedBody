@@ -146,12 +146,12 @@ namespace BorrowedBody.Editor
                 }
             }
 
-            // === CEILING WITH RECESSED 6m x 6m GLASS SKYLIGHT DOME (zero skybox leaks) ===
-            AddDecorBox("Ceiling_N", arch, new Vector3(0f, 8.80f, 6.6f), new Vector3(23.0f, 0.4f, 7.6f), m.Ceiling);
-            AddDecorBox("Ceiling_S", arch, new Vector3(0f, 8.80f, -6.6f), new Vector3(23.0f, 0.4f, 7.6f), m.Ceiling);
-            AddDecorBox("Ceiling_W", arch, new Vector3(-7.2f, 8.80f, 0f), new Vector3(8.6f, 0.4f, 6.2f), m.Ceiling);
-            AddDecorBox("Ceiling_E", arch, new Vector3(7.2f, 8.80f, 0f), new Vector3(8.6f, 0.4f, 6.2f), m.Ceiling);
-            AddDecorBox("Skylight_Pane", arch, new Vector3(0f, 9.05f, 0f), new Vector3(6.4f, 0.14f, 6.4f), lm.SkylightGlass);
+            // === CEILING WITH RECESSED 6m x 6m GLASS SKYLIGHT DOME (solid CameraBlocker colliders) ===
+            AddSolidBox("Ceiling_N", arch, new Vector3(0f, 8.80f, 6.6f), new Vector3(23.0f, 0.4f, 7.6f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Ceiling_S", arch, new Vector3(0f, 8.80f, -6.6f), new Vector3(23.0f, 0.4f, 7.6f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Ceiling_W", arch, new Vector3(-7.2f, 8.80f, 0f), new Vector3(8.6f, 0.4f, 6.2f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Ceiling_E", arch, new Vector3(7.2f, 8.80f, 0f), new Vector3(8.6f, 0.4f, 6.2f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
+            AddSolidBox("Skylight_Pane", arch, new Vector3(0f, 9.05f, 0f), new Vector3(6.4f, 0.14f, 6.4f), lm.SkylightGlass, PhysicsLayers.CameraBlocker, SurfaceType.Tile);
             for (int r = -1; r <= 1; r++)
             {
                 AddDecorBox($"SkylightRib_X_{r}", decor, new Vector3(r * 2.0f, 8.88f, 0f), new Vector3(0.14f, 0.24f, 6.2f), m.Iron);
@@ -432,8 +432,26 @@ namespace BorrowedBody.Editor
             oobSo.FindProperty("possessionManager").objectReferenceValue = manager;
             oobSo.ApplyModifiedPropertiesWithoutUndo();
 
+            var r00Obj = new GameObject("R00_ObjectiveSource").AddComponent<R00RoomObjectiveSource>();
+            r00Obj.Configure(stopper);
+
+            var uiRootGo = new GameObject("UIRoot");
+            var uiDoc = uiRootGo.AddComponent<UIDocument>();
+            uiDoc.panelSettings = panelSettings;
+            uiDoc.sortingOrder = 5;
+            var uiDocSo = new SerializedObject(uiDoc);
+            uiDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            uiDocSo.ApplyModifiedPropertiesWithoutUndo();
+            var uiMgr = uiRootGo.AddComponent<UIManager>();
+            uiMgr.ConfigureReferences(manager, inputRouter, director, resetController, r00Obj);
+            var pauseFacade = uiRootGo.AddComponent<PauseMenuController>();
+            pauseFacade.ConfigureReferences(inputRouter, director, resetController, accessibility);
+
             var hudGo = new GameObject("HUD");
-            hudGo.AddComponent<UIDocument>().panelSettings = panelSettings;
+            var hudDoc = hudGo.AddComponent<UIDocument>();
+            var hudDocSo = new SerializedObject(hudDoc);
+            hudDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            hudDocSo.ApplyModifiedPropertiesWithoutUndo();
             var hud = hudGo.AddComponent<PossessionHudController>();
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("possessionManager").objectReferenceValue = manager;
@@ -445,7 +463,9 @@ namespace BorrowedBody.Editor
             var dbgGo = new GameObject("DebugOverlay");
             dbgGo.transform.SetParent(hudGo.transform, false);
             var dbgDoc = dbgGo.AddComponent<UIDocument>();
-            dbgDoc.panelSettings = panelSettings;
+            var dbgDocSo = new SerializedObject(dbgDoc);
+            dbgDocSo.FindProperty("m_PanelSettings").objectReferenceValue = panelSettings;
+            dbgDocSo.ApplyModifiedPropertiesWithoutUndo();
             dbgDoc.sortingOrder = 10;
             var dbgSo = new SerializedObject(dbgGo.AddComponent<RuntimeDebugPanel>());
             dbgSo.FindProperty("possessionManager").objectReferenceValue = manager;

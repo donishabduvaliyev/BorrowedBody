@@ -180,6 +180,7 @@ MonoBehaviour:
   initialWorldSceneName: R00_GrandLobby
   initialSpawnId: Lobby_Awakening
   autoLoadInitialScene: 1
+  showMainMenuOnBoot: 1
   enableDiskPersistence: 1
   saveSlotName: save_slot_0
 --- !u!4 &438674821

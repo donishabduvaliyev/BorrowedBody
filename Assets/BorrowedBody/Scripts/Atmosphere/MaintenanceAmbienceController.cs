@@ -1,3 +1,4 @@
+using BorrowedBody.Core;
 using UnityEngine;
 
 namespace BorrowedBody.Atmosphere
@@ -51,10 +52,27 @@ namespace BorrowedBody.Atmosphere
         private void Update()
         {
             float dt = Time.deltaTime;
+            float ambMult = AudioChannelRouter.GetChannelMultiplier(AudioChannel.Ambient);
+            if (_baseRoomSource != null)
+            {
+                var grp = AudioChannelRouter.GetGroup(AudioChannel.Ambient);
+                if (grp != null) _baseRoomSource.outputAudioMixerGroup = grp;
+                _baseRoomSource.volume = grp != null ? baseRoomVolume : baseRoomVolume * ambMult;
+            }
             if (_electricalHumSource != null)
-                _electricalHumSource.volume = Mathf.MoveTowards(_electricalHumSource.volume, ElectricalHumTargetVolume, fadeSpeed * electricalHumVolume * dt);
+            {
+                var grp = AudioChannelRouter.GetGroup(AudioChannel.Ambient);
+                if (grp != null) _electricalHumSource.outputAudioMixerGroup = grp;
+                float target = grp != null ? ElectricalHumTargetVolume : ElectricalHumTargetVolume * ambMult;
+                _electricalHumSource.volume = Mathf.MoveTowards(_electricalHumSource.volume, target, fadeSpeed * electricalHumVolume * dt);
+            }
             if (_hvacDroneSource != null)
-                _hvacDroneSource.volume = Mathf.MoveTowards(_hvacDroneSource.volume, HvacDroneTargetVolume, fadeSpeed * hvacDroneVolume * dt);
+            {
+                var grp = AudioChannelRouter.GetGroup(AudioChannel.Ambient);
+                if (grp != null) _hvacDroneSource.outputAudioMixerGroup = grp;
+                float target = grp != null ? HvacDroneTargetVolume : HvacDroneTargetVolume * ambMult;
+                _hvacDroneSource.volume = Mathf.MoveTowards(_hvacDroneSource.volume, target, fadeSpeed * hvacDroneVolume * dt);
+            }
         }
 
         private void BuildSources()

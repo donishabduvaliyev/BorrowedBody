@@ -107,7 +107,7 @@ namespace BorrowedBody.Editor
 
             AddSolidBox("Floor_L01", arch, new Vector3(0f, -0.5f, 0f), new Vector3(22.4f, 1f, 10.4f), m.TimberDark, PhysicsLayers.Walkable, SurfaceType.Wood);
             AddDecorBox("Carpet_Runner", decor, new Vector3(0f, 0.015f, 0f), new Vector3(20.6f, 0.02f, 2.8f), a.Lobby.ArchiveCloth);
-            AddDecorBox("Ceiling_L01", arch, new Vector3(0f, 4.0f, 0f), new Vector3(22.6f, 0.4f, 10.6f), m.Ceiling);
+            AddSolidBox("Ceiling_L01", arch, new Vector3(0f, 4.0f, 0f), new Vector3(22.6f, 0.4f, 10.6f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 1.9f, -5.2f), new Vector3(22.8f, 3.8f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_N", arch, new Vector3(0f, 1.9f, 5.2f), new Vector3(22.8f, 3.8f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_W", arch, new Vector3(-11.2f, 1.9f, 0f), new Vector3(0.4f, 3.8f, 10.8f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
@@ -153,7 +153,7 @@ namespace BorrowedBody.Editor
             Scene scene = CreateScene(a, BorrowedBodyPalette.PendantWarm, 0.80f, out InputRouter router, out Transform arch, out Transform decor, out Transform puzzles);
 
             AddSolidBox("Floor_L02", arch, new Vector3(0f, -0.5f, 0f), new Vector3(15.4f, 1f, 13.4f), m.Timber, PhysicsLayers.Walkable, SurfaceType.Wood);
-            AddDecorBox("Ceiling_L02", arch, new Vector3(0f, 3.8f, 0f), new Vector3(15.6f, 0.4f, 13.6f), m.Ceiling);
+            AddSolidBox("Ceiling_L02", arch, new Vector3(0f, 3.8f, 0f), new Vector3(15.6f, 0.4f, 13.6f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 1.8f, -6.7f), new Vector3(15.8f, 3.6f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_N", arch, new Vector3(0f, 1.8f, 6.7f), new Vector3(15.8f, 3.6f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_W", arch, new Vector3(-7.7f, 1.8f, 0f), new Vector3(0.4f, 3.6f, 13.8f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
@@ -238,7 +238,7 @@ namespace BorrowedBody.Editor
             AddSolidBox("Floor_Dock", arch, new Vector3(0f, 0.25f, 5.2f), new Vector3(16.4f, 1f, 4.4f), m.Steel, PhysicsLayers.Walkable, SurfaceType.Metal);
             var ramp = AddSolidBox("L03_LoadingRamp", arch, new Vector3(0f, 0.275f, 0.85f), new Vector3(3.6f, 0.20f, 4.6f), m.Timber, PhysicsLayers.Walkable, SurfaceType.Wood);
             ramp.transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
-            AddDecorBox("Ceiling_L03", arch, new Vector3(0f, 4.2f, 0f), new Vector3(16.6f, 0.4f, 14.6f), m.Ceiling);
+            AddSolidBox("Ceiling_L03", arch, new Vector3(0f, 4.2f, 0f), new Vector3(16.6f, 0.4f, 14.6f), m.Ceiling, PhysicsLayers.CameraBlocker, SurfaceType.Concrete);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 2.0f, -7.2f), new Vector3(16.8f, 4.0f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_N", arch, new Vector3(0f, 2.0f, 7.2f), new Vector3(16.8f, 4.0f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_W", arch, new Vector3(-8.2f, 2.0f, 0f), new Vector3(0.4f, 4.0f, 14.8f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
@@ -308,7 +308,7 @@ namespace BorrowedBody.Editor
 
             AddSolidBox("Floor_L04", arch, new Vector3(0f, -0.5f, 0f), new Vector3(22.4f, 1f, 18.4f), a.Lobby.MarbleTile, PhysicsLayers.Walkable, SurfaceType.Tile);
             AddDecorBox("Compass_Ring", decor, new Vector3(0f, 0.015f, 0f), new Vector3(3.2f, 0.02f, 3.2f), m.Brass);
-            AddDecorBox("Skylight_Dome", arch, new Vector3(0f, 7.6f, 0f), new Vector3(22.6f, 0.3f, 18.6f), a.Lobby.SkylightGlass);
+            AddSolidBox("Skylight_Dome", arch, new Vector3(0f, 7.6f, 0f), new Vector3(22.6f, 0.3f, 18.6f), a.Lobby.SkylightGlass, PhysicsLayers.CameraBlocker, SurfaceType.Tile);
             AddSolidBox("Wall_S", arch, new Vector3(0f, 3.8f, -9.2f), new Vector3(22.8f, 7.6f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_N", arch, new Vector3(0f, 3.8f, 9.2f), new Vector3(22.8f, 7.6f, 0.4f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);
             AddSolidBox("Wall_W", arch, new Vector3(-11.2f, 3.8f, 0f), new Vector3(0.4f, 7.6f, 18.8f), a.Lobby.PlasterCream, PhysicsLayers.Walkable, SurfaceType.Concrete);

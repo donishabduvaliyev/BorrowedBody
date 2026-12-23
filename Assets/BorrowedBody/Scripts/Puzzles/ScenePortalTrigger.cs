@@ -27,6 +27,7 @@ namespace BorrowedBody.Puzzles
 
         private float _armedAtUnscaledTime;
         private bool _hasTriggered;
+        private float _lastBlockedFeedbackTime = -10f;
 
         public string TargetSceneName => targetSceneName;
         public string TargetSpawnId => targetSpawnId;
@@ -92,7 +93,7 @@ namespace BorrowedBody.Puzzles
 
         public bool TryActivate(Collider other)
         {
-            if (_hasTriggered || other == null || !IsArmed || !IsUnlocked)
+            if (_hasTriggered || other == null || !IsArmed)
                 return false;
 
             bool isSpirit = other.GetComponentInParent<SpiritController>() != null;
@@ -101,6 +102,16 @@ namespace BorrowedBody.Puzzles
 
             if (!isSpirit && !isPossessedObj)
                 return false;
+
+            if (!IsUnlocked)
+            {
+                if (Time.unscaledTime - _lastBlockedFeedbackTime >= 2.0f)
+                {
+                    _lastBlockedFeedbackTime = Time.unscaledTime;
+                    PuzzleFeedbackBus.Publish(PuzzleFeedbackKind.Blocked, "Route locked — mechanism or power required");
+                }
+                return false;
+            }
 
             SceneFlowManager sceneFlow = GameBootstrapper.Instance != null && GameBootstrapper.Instance.SceneFlow != null
                 ? GameBootstrapper.Instance.SceneFlow

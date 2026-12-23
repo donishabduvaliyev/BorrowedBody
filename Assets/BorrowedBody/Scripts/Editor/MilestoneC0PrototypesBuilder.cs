@@ -379,6 +379,7 @@ namespace BorrowedBody.Editor
             var p = AssetDatabase.LoadAssetAtPath<CameraProfile>(path);
             if (p != null) return p;
             p = ScriptableObject.CreateInstance<CameraProfile>();
+            p.profileName = Path.GetFileNameWithoutExtension(path).Replace("CameraProfile", "");
             p.orbitRadius = radius; p.verticalOffset = offset.y;
             AssetDatabase.CreateAsset(p, path);
             return p;

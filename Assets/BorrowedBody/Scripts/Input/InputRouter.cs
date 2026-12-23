@@ -1,10 +1,26 @@
 using System;
+using System.Collections.Generic;
 using BorrowedBody.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace BorrowedBody.Input
 {
+    public readonly struct ControlBindingInfo
+    {
+        public readonly string ActionMap;
+        public readonly string ActionName;
+        public readonly string DisplayLabel;
+        public readonly string BindingText;
+
+        public ControlBindingInfo(string actionMap, string actionName, string displayLabel, string bindingText)
+        {
+            ActionMap = actionMap;
+            ActionName = actionName;
+            DisplayLabel = displayLabel;
+            BindingText = bindingText;
+        }
+    }
     /// <summary>
     /// Single authority for Input System action-map switching.
     /// Guarantees only one gameplay action map (Spirit, Possessed, or UI) is active at a time.
@@ -61,6 +77,7 @@ namespace BorrowedBody.Input
         public bool IsPossessedMapEnabled => _possessedMap != null && _possessedMap.enabled;
         public bool IsTransitionLookMapEnabled => _transitionLookMap != null && _transitionLookMap.enabled;
         public bool IsUiMapEnabled => _uiMap != null && _uiMap.enabled;
+        public bool IsUsingGamepad { get; private set; }
 
         public void SetOverrideResonanceHeld(bool? held)
         {
@@ -113,7 +130,107 @@ namespace BorrowedBody.Input
 
         private void Update()
         {
+            DetectActiveDevice();
             ReadContinuousValues();
+        }
+
+        private void DetectActiveDevice()
+        {
+            if (Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame &&
+                (Gamepad.current.leftStick.IsActuated() || Gamepad.current.rightStick.IsActuated() || Gamepad.current.buttonSouth.wasPressedThisFrame))
+            {
+                IsUsingGamepad = true;
+            }
+            else if ((Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) ||
+                     (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)))
+            {
+                IsUsingGamepad = false;
+            }
+        }
+
+        public string GetBindingLabel(string actionName, InputMode? mapOverride = null)
+        {
+            if (_runtimeAsset == null)
+                InitializeActions();
+
+            InputMode mode = mapOverride ?? CurrentMode;
+            InputActionMap map = mode switch
+            {
+                InputMode.Spirit => _spiritMap,
+                InputMode.Possessed => _possessedMap,
+                InputMode.UI => _uiMap,
+                _ => _spiritMap
+            };
+
+            InputAction action = map?.FindAction(actionName, false)
+                                 ?? _spiritMap?.FindAction(actionName, false)
+                                 ?? _possessedMap?.FindAction(actionName, false)
+                                 ?? _uiMap?.FindAction(actionName, false);
+
+            if (action == null)
+                return actionName;
+
+            string label = FormatBindingForDevice(action, IsUsingGamepad);
+            return string.IsNullOrWhiteSpace(label) ? actionName : label;
+        }
+
+        public IReadOnlyList<ControlBindingInfo> GetAllControlBindings()
+        {
+            if (_runtimeAsset == null)
+                InitializeActions();
+
+            var list = new List<ControlBindingInfo>(16);
+            AppendAction(list, _spiritMap, "Spirit", "Move", "Move / Hover");
+            AppendAction(list, _spiritMap, "Spirit", "Resonance", "Resonance Vision");
+            AppendAction(list, _spiritMap, "Spirit", "Possess", "Possess Object");
+            AppendAction(list, _spiritMap, "Spirit", "Dash", "Spirit Dash");
+            AppendAction(list, _spiritMap, "Spirit", "ResetRoom", "Hold: Reset Unsolved Room");
+            AppendAction(list, _spiritMap, "Spirit", "Pause", "Pause Menu");
+
+            AppendAction(list, _possessedMap, "Possessed", "PrimaryAction", "Primary Ability");
+            AppendAction(list, _possessedMap, "Possessed", "SecondaryAction", "Secondary Ability");
+            AppendAction(list, _possessedMap, "Possessed", "SelfRight", "Self-Right / Jump");
+            AppendAction(list, _possessedMap, "Possessed", "SpiritHop", "Spirit Hop (with Resonance)");
+            AppendAction(list, _possessedMap, "Possessed", "Release", "Release Object");
+            return list;
+        }
+
+        private void AppendAction(List<ControlBindingInfo> list, InputActionMap map, string mapName, string actionName, string label)
+        {
+            InputAction action = map?.FindAction(actionName, false);
+            if (action == null)
+                return;
+            list.Add(new ControlBindingInfo(mapName, actionName, label, FormatBindingForDevice(action, IsUsingGamepad)));
+        }
+
+        private static string FormatBindingForDevice(InputAction action, bool preferGamepad)
+        {
+            string wantedPrefix = preferGamepad ? "<Gamepad>" : "<Keyboard>";
+            string altPrefix = preferGamepad ? "<Gamepad>" : "<Mouse>";
+
+            for (int i = 0; i < action.bindings.Count; i++)
+            {
+                var b = action.bindings[i];
+                if (b.isComposite)
+                {
+                    if (!preferGamepad)
+                        return action.GetBindingDisplayString(i);
+                    continue;
+                }
+                if (b.isPartOfComposite)
+                    continue;
+
+                string path = b.effectivePath ?? string.Empty;
+                if (path.StartsWith(wantedPrefix, StringComparison.OrdinalIgnoreCase) ||
+                    path.StartsWith(altPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    string display = action.GetBindingDisplayString(i);
+                    if (!string.IsNullOrWhiteSpace(display))
+                        return display;
+                }
+            }
+
+            return action.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions);
         }
 
         /// <summary>

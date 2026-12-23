@@ -154,7 +154,7 @@ namespace BorrowedBody.Atmosphere
             go.transform.position = position;
             var src = go.AddComponent<AudioSource>();
             src.clip = clip;
-            src.volume = Mathf.Clamp01(volume);
+            AudioChannelRouter.ConfigureOneShot(src, AudioChannel.SFX, volume);
             src.pitch = Mathf.Clamp(pitch, 0.5f, 2f);
             src.spatialBlend = 0.85f;
             src.minDistance = 2f;
